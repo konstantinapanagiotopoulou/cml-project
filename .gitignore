@@ -4,6 +4,7 @@
 __pycache__/
 .ipynb_checkpoints/
 
-/.quarto/
 **/*.quarto_ipynb
 /paper_files/
+
+/.quarto/

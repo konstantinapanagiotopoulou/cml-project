@@ -5,14 +5,14 @@ affiliation: "Hertie School, Berlin"
 date: last-modified
 lang: en
 bibliography: references.bib
-csl: apa.csl
+csl: assets/apa.csl
 link-citations: true
 jupyter: python3
 toc: false
 number-sections: true
 filters:
   - quarto
-  - filters/table-style.lua
+  - assets/filters/table-style.lua
 format:
   html:
     theme: none
@@ -29,10 +29,10 @@ format:
     code-summary: "Show code"
     code-copy: true
     code-overflow: wrap
-    css: styles.css
+    css: assets/styles.css
     include-after-body:
       text: |
-        <script src="html-navigation.js" defer></script>
+        <script src="assets/html-navigation.js" defer></script>
   pdf:
     documentclass: article
     pdf-engine: pdflatex
@@ -47,7 +47,7 @@ format:
     code-block-bg: "#FCF3F3"
     code-block-border-left: "#C99292"
     colorlinks: false
-    include-in-header: preamble.tex
+    include-in-header: assets/preamble.tex
 execute:
   echo: true
   warning: false
