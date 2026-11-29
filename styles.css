@@ -1,4 +1,36 @@
 @font-face {
+  font-family: "Source Sans 3";
+  src: url("fonts/SourceSans3-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("fonts/SourceSans3-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("fonts/SourceSans3-RegularIt.otf") format("opentype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("fonts/SourceSans3-BoldIt.otf") format("opentype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
   font-family: "Libertinus Serif";
   src: url("fonts/libertinus-serif-latin-400-normal.woff2") format("woff2");
   font-weight: 400;
@@ -52,10 +84,16 @@ body p {
   hyphens: auto;
 }
 
-h1, h2, h3, h4 {
-  font-family: "Libertinus Serif", Georgia, serif;
+h1, h2, h3, h4, h5, h6 {
+  font-family: "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-weight: bold;
   color: black;
+}
+
+.quarto-float-caption .quarto-float-caption-prefix,
+.note-label,
+#title-block-header .subtitle {
+  font-family: "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 h1 {
@@ -92,8 +130,8 @@ pre, code {
    ======================================== */
 
 .hypothesis-box {
-  background-color: #f5efd2;
-  border: 1px solid #d8cd9c;
+  background-color: #fcf3f3;
+  border: 1px solid #e2c5c5;
   border-radius: 6px;
   padding: 18px 22px;
   margin: 24px 0;
@@ -129,9 +167,9 @@ pre, code {
    ======================================== */
 
 div.sourceCode {
-  background-color: #fdfbf2;
-  border: 1px solid #e1d6ae;
-  border-left: 3px solid #a1925a;
+  background-color: #fcf3f3;
+  border: 1px solid #e2c5c5;
+  border-left: 3px solid #c99292;
   border-radius: 7px;
   padding: 12px 16px;
   margin: 20px 0;
@@ -158,15 +196,15 @@ div.sourceCode code {
   margin-top: 8px;
 }
 
-/* Consistent yellow-and-white styling across all document tables. */
+/* Consistent blue-gray-and-white styling across all document tables. */
 body table thead th {
-  background-color: #f5efd2;
+  background-color: #e2eeed;
 }
 body table tbody tr:nth-child(even) td {
-  background-color: #faf7e8;
+  background-color: #f0f5f5;
 }
 body table td {
-  border-bottom: 1px solid #e8e1c6;
+  border-bottom: 1px solid #d5e2e3;
 }
 
 body table tbody tr:nth-child(odd) td {
@@ -208,9 +246,9 @@ body table tbody tr:nth-child(odd) td {
 
 /* Align the unthemed HTML document with the PDF's restrained page design. */
 :root {
-  --pap-yellow: #f5efd2;
-  --pap-pale-yellow: #faf7e8;
-  --pap-yellow-border: #e1d6ae;
+  --paper-accent-soft: #e2eeed;
+  --paper-surface: #f0f5f5;
+  --paper-border: #c6d8da;
 }
 html { background: #fff; }
 body {
@@ -258,13 +296,13 @@ figcaption p,
 #TOC ul { padding-left: 1.3em; }
 #TOC li { margin: 0.2em 0; }
 .hypothesis-box {
-  background: var(--pap-pale-yellow);
-  border-color: var(--pap-yellow-border);
+  background: #fcf3f3;
+  border-color: #e2c5c5;
   padding: 0 18px 14px;
 }
 .hypothesis-box p:first-child {
-  background: var(--pap-yellow);
-  border-bottom: 1px solid var(--pap-yellow-border);
+  background: #f5e2e2;
+  border-bottom: 1px solid #e2c5c5;
   margin: 0 -18px 12px;
   padding: 7px 18px;
   border-radius: 5px 5px 0 0;
@@ -288,7 +326,7 @@ body table thead th {
   font-style: italic;
   font-weight: normal;
 }
-body table tbody tr:nth-child(odd) td { background: var(--pap-pale-yellow); }
+body table tbody tr:nth-child(odd) td { background: var(--paper-surface); }
 body table tbody tr:nth-child(even) td { background: white; }
 body table td { border-bottom: none; }
 .quarto-float { margin: 1.5em 0 0.85em; }
@@ -325,7 +363,7 @@ pre, code {
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 div.sourceCode code { font-family: inherit; line-height: 1.35; }
 body p code, body li code, body td code {
-  background: #f3f1f2;
+  background: #edf2f3;
   padding: 0.1em 0.25em;
   font-size: 0.88em;
 }
@@ -347,15 +385,15 @@ body p code, body li code, body td code {
   text-indent: 0;
 }
 
-/* Magenta link borders match the PDF. */
+/* Electric blue links coordinate with the PDF link borders. */
 a,
 a:visited,
 #refs a {
-  color: #86106f;
+  color: #1455ff;
 }
 a:hover,
 a:focus-visible {
-  color: #650852;
+  color: #003bc4;
   text-decoration: underline;
 }
 
@@ -390,7 +428,7 @@ a:focus-visible {
     margin: 0;
     padding: 12px 10px;
     border: 0;
-    border-right: 1px solid #e8e1c6;
+    border-right: 1px solid #d5e2e3;
     font-size: 0.85em;
     line-height: 1.35;
   }
@@ -401,31 +439,31 @@ a:focus-visible {
   padding: 5px 8px;
   border-left: 2px solid transparent;
   border-radius: 0 4px 4px 0;
-  color: #40391f;
+  color: #293f45;
   text-decoration: none;
 }
 #TOC .header-section-number {
   margin-right: 0.25em;
-  color: #786e56;
+  color: #617980;
   font-variant-numeric: tabular-nums;
 }
 #TOC ul ul {
   margin-left: 9px;
   padding-left: 8px;
-  border-left: 1px solid var(--pap-yellow-border);
+  border-left: 1px solid var(--paper-border);
 }
 #TOC a:hover,
 #TOC a:focus-visible,
 #TOC a.is-current-section {
-  background: var(--pap-pale-yellow);
-  color: #86106f;
+  background: var(--paper-surface);
+  color: #1455ff;
 }
 #TOC a:focus-visible {
-  outline: 1px solid #86106f;
+  outline: 1px solid #1455ff;
   outline-offset: 1px;
 }
 #TOC a.is-current-section {
-  border-left-color: #c000a0;
+  border-left-color: #1455ff;
   font-weight: bold;
 }
 h1[id], h2[id], h3[id] { scroll-margin-top: 24px; }
@@ -436,18 +474,18 @@ details.code-fold > summary {
   display: list-item;
   width: fit-content;
   cursor: pointer;
-  color: #575032;
-  background: #fdfbf2;
-  border: 1px solid #e8e1c6;
+  color: #405e65;
+  background: #fcf3f3;
+  border: 1px solid #e2c5c5;
   border-radius: 5px;
   padding: 6px 12px;
   font-family: Inconsolata, Consolas, monospace;
   font-size: 0.85em;
   line-height: 1.4;
 }
-details.code-fold > summary:hover { background: #f5efd2; }
+details.code-fold > summary:hover { background: #f5e2e2; }
 details.code-fold > summary:focus-visible {
-  outline: 2px solid #8c7b43;
+  outline: 2px solid #397b85;
   outline-offset: 3px;
 }
 details.code-fold[open] > summary { margin-bottom: 8px; }
@@ -478,16 +516,16 @@ details.code-fold div.sourceCode { margin-top: 0; }
 
 /* Small personal accents, limited to the HTML reading experience. */
 ::selection {
-  background: #f5efd2;
-  color: #40391f;
+  background: #e2eeed;
+  color: #293f45;
 }
 .reading-progress {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
-  height: 3px;
-  background: #a1925a;
+  height: 4px;
+  background: #c99292;
   transform: scaleX(0);
   transform-origin: left center;
   pointer-events: none;
@@ -499,7 +537,7 @@ details.code-fold div.sourceCode { margin-top: 0; }
 
 /* Box text links without affecting code anchors or copy controls. */
 body :is(p, li, td, figcaption, #refs) a[href]:not([aria-hidden="true"], #TOC a) {
-  box-shadow: 0 0 0 1px #c000a0;
+  box-shadow: 0 0 0 1px #1455ff;
   border-radius: 2px;
   padding-inline: 2px;
   -webkit-box-decoration-break: clone;
@@ -508,7 +546,7 @@ body :is(p, li, td, figcaption, #refs) a[href]:not([aria-hidden="true"], #TOC a)
 
 /* Keep Quarto's copy control legible with the unthemed HTML layout. */
 .code-copy-button {
-  color: #575032;
+  color: #405e65;
 }
 
 .code-copy-outer-scaffold {
@@ -522,7 +560,7 @@ body :is(p, li, td, figcaption, #refs) a[href]:not([aria-hidden="true"], #TOC a)
   top: 8px;
   right: 8px;
   background: #fff;
-  border: 1px solid var(--pap-yellow-border);
+  border: 1px solid var(--paper-border);
   border-radius: 4px;
   padding: 3px 7px;
   cursor: pointer;
@@ -535,3 +573,411 @@ body :is(p, li, td, figcaption, #refs) a[href]:not([aria-hidden="true"], #TOC a)
 .code-copy-button-checked::after {
   content: "Copied";
 }
+
+/* Bold figure and table numbers while retaining regular caption text. */
+.quarto-float-caption .quarto-float-caption-prefix {
+  font-weight: bold;
+}
+
+@media print {
+  #sec-notation { break-before: page; }
+}
+
+/* Separate figure notes from the main caption and body text. */
+.figure-notes {
+  display: inline-block;
+  width: 100%;
+  margin: 1.2em 0 0;
+  font-size: 0.82em;
+  line-height: 1.3;
+  text-align: justify;
+}
+
+/* Code-inspired tables: a quiet grid and header-only color. */
+body table {
+  border: 1px solid #000;
+}
+body table th,
+body table td {
+  border: 1px solid #000;
+}
+body table thead th {
+  background: #f5e2e2;
+  font-family: "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-style: normal;
+  font-weight: bold;
+}
+body table tbody tr:nth-child(odd) td,
+body table tbody tr:nth-child(even) td {
+  background: #f7f7f7;
+}
+
+/* Match the paper title to the sans serif headings. */
+#title-block-header .title {
+  font-family: "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+#title-block-header .title {
+  font-weight: bold;
+}
+
+/* Keep the title in the same sans serif family as headings. */
+#title-block-header .title {
+  font-family: "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: bold;
+}
+
+/* Compact display equations throughout the paper. */
+.math.display {
+  margin-block: 0.55em !important;
+}
+/* The wrapper owns the gap; MathJax must not add a second margin. */
+.math.display mjx-container[display="true"] {
+  margin-block: 0 !important;
+}
+
+/* Keep long HTML equations within the reading column. */
+.math.display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.15em;
+}
+
+/* HTML reading edition: warm paper, restrained rose accents, useful controls. */
+html { background: #f3f1ef; }
+body {
+  background: #fff;
+  font-size: var(--reader-font-size, 16px);
+  line-height: 1.5;
+  box-shadow: 0 8px 45px rgb(45 30 30 / 5%);
+  min-height: 100vh;
+}
+#title-block-header {
+  padding: 2em 0 2.2em;
+  margin-bottom: 2.8em;
+  border-bottom: 1px solid #e2c5c5;
+}
+#title-block-header .title { line-height: 1.18; letter-spacing: -0.025em; }
+h1 { padding-top: 0.55em; border-top: 1px solid #eee5e3; }
+#title-block-header h1 { border: 0; }
+#TOC {
+  font-family: "Source Sans 3", "Helvetica Neue", sans-serif;
+  border-color: #e2c5c5;
+}
+#TOC a { transition: background-color 120ms ease; }
+#TOC a:hover, #TOC a.is-current-section { background: #fcf3f3; }
+#TOC a.is-current-section { border-left-color: #c99292; }
+.reader-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding-bottom: 1em;
+  border-bottom: 1px solid #eee5e3;
+  font: 13px/1.3 "Source Sans 3", "Helvetica Neue", sans-serif;
+}
+.reader-label { margin-right: auto; color: #716363; letter-spacing: 0.04em; }
+.reader-toolbar button, .figure-expand, .figure-viewer-close {
+  padding: 0.5em 0.8em;
+  border: 1px solid #e2c5c5;
+  border-radius: 6px;
+  background: #fff;
+  color: #493838;
+  cursor: pointer;
+  font: inherit;
+}
+.reader-toolbar button:hover, .figure-expand:hover { background: #fcf3f3; }
+.reader-toolbar button[aria-pressed="true"] { background: #f5e2e2; border-color: #c99292; }
+.reader-toolbar button:disabled { opacity: 0.4; cursor: default; }
+.reader-toolbar button:focus-visible, .figure-expand:focus-visible, .figure-viewer-close:focus-visible {
+  outline: 2px solid #1455ff;
+  outline-offset: 3px;
+}
+body.reader-focus { margin-inline: auto; max-width: 1000px; }
+.reader-focus #TOC { display: none; }
+.figure-expand {
+  display: block;
+  margin: 0.8em auto 1.2em;
+  font: 12px/1.3 "Source Sans 3", sans-serif;
+}
+.figure-viewer {
+  box-sizing: border-box;
+  max-width: 96vw;
+  width: 1200px;
+  max-height: 94vh;
+  padding: 1em;
+  border: 1px solid #e2c5c5;
+  border-radius: 10px;
+  overflow: auto;
+}
+.figure-viewer::backdrop { background: rgb(30 24 24 / 65%); }
+.figure-viewer img { display: block; width: 100%; height: auto; margin-top: 1em; }
+.figure-viewer-close { position: sticky; top: 0; display: block; margin-left: auto; }
+.figure-viewer-open { overflow: hidden; }
+@media (min-width: 1200px) {
+  #TOC { background: #faf7f6; padding: 20px 14px; border: 1px solid #e8dcda; border-radius: 10px; }
+}
+@media (max-width: 700px) {
+  body { line-height: 1.45; }
+  .reader-toolbar { flex-wrap: wrap; }
+  #title-block-header { padding-top: 1.3em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #TOC a { transition: none; }
+}
+@media print {
+  html, body { background: white; box-shadow: none; }
+  .reader-toolbar, .figure-expand, .figure-viewer { display: none !important; }
+}
+
+/* Use one divider below the title, not another above Introduction. */
+h1 { border-top: 0; }
+
+/* A single spacing owner for all HTML display equations. */
+.display-equation {
+  margin-block: 0.8em;
+  text-align: center;
+  text-indent: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.display-equation .math.display {
+  margin: 0 !important;
+  padding: 0;
+  overflow: visible;
+}
+.display-equation mjx-container[display="true"] {
+  margin: 0 !important;
+}
+
+/* Soft equation panels, with identical outer spacing for each display. */
+.display-equation {
+  box-sizing: border-box;
+  margin-block: 0.9em;
+  padding: 0.85em 1em;
+  background: #fcf8f7;
+  border: 1px solid #eadbd8;
+  border-left: 3px solid #c99292;
+  border-radius: 7px;
+}
+/* Keep equation panels quiet inside the existing table grid. */
+td .display-equation {
+  background: #fff;
+  padding: 0.65em 0.75em;
+}
+.reference-preview {
+  position: fixed;
+  z-index: 2000;
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 24px));
+  max-height: min(420px, calc(100vh - 24px));
+  overflow: auto;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid #e2c5c5;
+  border-radius: 10px;
+  box-shadow: 0 10px 40px rgb(45 30 30 / 18%);
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+}
+.reference-preview[hidden] { display: none; }
+.reference-preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+  margin-bottom: 0.65em;
+  font-family: "Source Sans 3", "Helvetica Neue", sans-serif;
+}
+.reference-preview-header button {
+  border: 0;
+  border-radius: 4px;
+  background: #fcf3f3;
+  padding: 0.1em 0.45em;
+  font-size: 22px;
+  color: #493838;
+  cursor: pointer;
+}
+.reference-preview-content .csl-entry {
+  padding: 0;
+  text-indent: 0;
+  margin: 0;
+}
+.reference-preview-content .display-equation { margin: 0; }
+.reference-preview-content p { text-align: left; text-indent: 0; }
+.reference-preview-jump {
+  display: inline-block;
+  margin-top: 0.9em;
+  font: 13px/1.3 "Source Sans 3", sans-serif;
+}
+.reference-preview :focus-visible { outline: 2px solid #1455ff; outline-offset: 3px; }
+@media print {
+  .reference-preview { display: none !important; }
+  .display-equation { box-shadow: none; }
+}
+
+/* Keep reading controls available beneath the progress indicator. */
+.reader-toolbar {
+  position: sticky;
+  top: 4px;
+  z-index: 900;
+  background: #fff;
+  padding-top: 0.75em;
+  padding-bottom: 0.75em;
+  box-shadow: 0 4px 12px rgb(45 30 30 / 4%);
+}
+h1[id], h2[id], h3[id], section[id], [id^="eq-"], [id^="ref-"] {
+  scroll-margin-top: 100px;
+}
+
+/* System/light/dark appearance control; no paper content is changed. */
+.reader-theme {
+  margin-right: auto;
+  max-width: 100%;
+  padding: 0.5em 0.7em;
+  border: 1px solid #e2c5c5;
+  border-radius: 6px;
+  background: #fff;
+  color: #493838;
+  font: inherit;
+  cursor: pointer;
+}
+.reader-theme:focus-visible { outline: 2px solid #1455ff; outline-offset: 3px; }
+html[data-color-theme="light"] { color-scheme: light; }
+html[data-color-theme="dark"] {
+  color-scheme: dark;
+  background: #171719;
+  --paper-surface: #292529;
+  --paper-border: #55464c;
+}
+html[data-color-theme="dark"] body {
+  background: #202023;
+  color: #ece7e4;
+  box-shadow: 0 8px 45px rgb(0 0 0 / 20%);
+}
+html[data-color-theme="dark"] :is(h1,h2,h3,h4,h5,h6) { color: #f4eeeb; }
+html[data-color-theme="dark"] :is(#title-block-header,.reader-toolbar) { border-color: #55464c; }
+html[data-color-theme="dark"] .reader-toolbar { background: #202023; }
+html[data-color-theme="dark"] :is(.reader-toolbar button,.reader-theme,.figure-expand,.figure-viewer-close) {
+  background: #2b282d;
+  color: #ece7e4;
+  border-color: #665159;
+}
+html[data-color-theme="dark"] :is(.reader-toolbar button:hover,.reader-toolbar button[aria-pressed="true"],.figure-expand:hover) {
+  background: #493139;
+}
+html[data-color-theme="dark"] #TOC { background: #252226; border-color: #55464c; }
+html[data-color-theme="dark"] #TOC a { color: #d9cdca; }
+html[data-color-theme="dark"] #TOC :is(a:hover,a.is-current-section) { background: #493139; color: #ffd9d9; }
+html[data-color-theme="dark"] #TOC .header-section-number { color: #bba6a8; }
+html[data-color-theme="dark"] :is(a,a:visited,#refs a) { color: #aabfff; }
+html[data-color-theme="dark"] body :is(p,li,td,figcaption,#refs) a[href]:not([aria-hidden="true"],#TOC a) {
+  box-shadow: 0 0 0 1px #8099df;
+}
+html[data-color-theme="dark"] .display-equation { background: #2b2529; border-color: #60464f; border-left-color: #c99292; }
+html[data-color-theme="dark"] :is(table,table th,table td) { border-color: #8c7b81; }
+html[data-color-theme="dark"] body table thead th { background: #493139; }
+html[data-color-theme="dark"] body table tbody tr:nth-child(odd) td,
+html[data-color-theme="dark"] body table tbody tr:nth-child(even) td { background: #29272b; }
+html[data-color-theme="dark"] :is(.hypothesis-box,div.sourceCode,details.code-fold > summary) {
+  background: #2d2529; color: #ece7e4; border-color: #665159;
+}
+html[data-color-theme="dark"] .hypothesis-box p:first-child { background: #493139; border-color: #665159; }
+html[data-color-theme="dark"] :is(body p code,body li code,body td code,.cell-output-stdout pre) { background: #343037; color: #f0e6e5; }
+html[data-color-theme="dark"] :is(.reference-preview,.figure-viewer) { background: #252226; color: #ece7e4; border-color: #665159; }
+html[data-color-theme="dark"] .reference-preview-header button { background: #493139; color: #ece7e4; }
+html[data-color-theme="dark"] ::selection { background: #62424e; color: #fff; }
+@media print {
+  html[data-color-theme="dark"], html[data-color-theme="dark"] body { color-scheme: light; background: white; color: black; }
+}
+
+/* High-contrast syntax colors for dark mode (Pandoc token classes). */
+html[data-color-theme="dark"] pre.sourceCode,
+html[data-color-theme="dark"] code.sourceCode,
+html[data-color-theme="dark"] code.sourceCode span {
+  color: #e6e3eb;
+  background: transparent;
+}
+html[data-color-theme="dark"] code.sourceCode :is(.kw,.cf,.im) { color: #d6b2ff; }
+html[data-color-theme="dark"] code.sourceCode :is(.dt,.bu,.fu,.ex) { color: #91d7ff; }
+html[data-color-theme="dark"] code.sourceCode :is(.st,.vs,.ss,.ch) { color: #a8dfb5; }
+html[data-color-theme="dark"] code.sourceCode :is(.dv,.bn,.fl) { color: #ffc18c; }
+html[data-color-theme="dark"] code.sourceCode :is(.op,.ot,.sc) { color: #e6e3eb; }
+html[data-color-theme="dark"] code.sourceCode :is(.co,.cv,.an) { color: #b5a6af; }
+html[data-color-theme="dark"] code.sourceCode :is(.va,.at) { color: #edc2d5; }
+html[data-color-theme="dark"] code.sourceCode :is(.al,.er,.wa) { color: #ffb1b9; }
+html[data-color-theme="dark"] .code-copy-button {
+  background: #393039;
+  color: #f4e9ef;
+  border-color: #8b6f7b;
+}
+
+/* Quarto's built-in cross-reference previews also follow the selected theme. */
+html[data-color-theme="dark"] :is(.tippy-box,.tippy-content,.popover,.popover-body,.tooltip-inner) {
+  background: #252226;
+  color: #ece7e4;
+  border-color: #665159;
+}
+html[data-color-theme="dark"] :is(.tippy-box,.popover) {
+  --bs-popover-bg: #252226;
+  --bs-popover-body-color: #ece7e4;
+  --bs-popover-header-bg: #322930;
+  --bs-popover-header-color: #f4eeeb;
+  --bs-popover-border-color: #665159;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 35%);
+}
+html[data-color-theme="dark"] :is(.tippy-content,.popover-body,.reference-preview-content) :is(p,span,div,figure,figcaption,table,th,td,strong,em) {
+  color: inherit;
+}
+html[data-color-theme="dark"] :is(.tippy-content,.popover-body) {
+  color: #ece7e4;
+}
+html[data-color-theme="dark"] :is(.tippy-content,.popover-body) :is(.quarto-float-caption,.quarto-float-caption-prefix) {
+  color: #f4eeeb;
+}
+html[data-color-theme="dark"] .tippy-arrow { color: #252226; }
+html[data-color-theme="dark"] .popover-header { background: #322930; color: #f4eeeb; border-color: #665159; }
+
+/* Label-only font treatment also applies to unthemed HTML captions. */
+:is(figcaption,caption) .quarto-float-caption-prefix {
+  font-family: "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 700;
+}
+
+/* Small equation-source controls, without changing equation spacing. */
+.display-equation { position: relative; }
+.equation-copy {
+  position: absolute;
+  top: 0.2em;
+  right: 0.4em;
+  padding: 0.15em 0.45em;
+  border: 1px solid #e2c5c5;
+  border-radius: 4px;
+  background: #fff;
+  color: #634953;
+  font: 11px/1.25 "Source Sans 3", sans-serif;
+  cursor: pointer;
+  opacity: 0;
+}
+.display-equation:hover .equation-copy,
+.display-equation:focus-within .equation-copy { opacity: 1; }
+.equation-copy:focus-visible { outline: 2px solid #1455ff; outline-offset: 2px; }
+.equation-copy-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+html[data-color-theme="dark"] .equation-copy {
+  background: #393039;
+  color: #f4e9ef;
+  border-color: #8b6f7b;
+}
+/* Preview cards do not need a duplicate source control. */
+:is(.reference-preview,.tippy-content) :is(.equation-copy,.equation-copy-status) { display: none; }
+@media (hover: none) { .equation-copy { opacity: 1; } }
+@media print { .equation-copy, .equation-copy-status { display: none !important; } }

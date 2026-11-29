@@ -7,12 +7,25 @@
   }%
 }
 \usepackage[most]{tcolorbox}
-\definecolor{projectYellow}{HTML}{F5EFD2}
-\definecolor{projectPaleYellow}{HTML}{FAF7E8}
-\definecolor{projectYellowBorder}{HTML}{E1D6AE}
+\definecolor{projectAccentSoft}{HTML}{E2EEED}
+\definecolor{projectSurface}{HTML}{F0F5F5}
+\definecolor{projectBorder}{HTML}{C6D8DA}
+\definecolor{tableBody}{HTML}{F7F7F7}
+\definecolor{boxSurface}{HTML}{FCF3F3}
+\definecolor{boxTitle}{HTML}{F5E2E2}
+\definecolor{boxBorder}{HTML}{E2C5C5}
 
 \setlength{\parindent}{1.5em}
 \setlength{\parskip}{0pt}
+
+% Use Source Sans Pro for headings and caption labels.
+\usepackage{sourcesanspro}
+\usepackage{sectsty}
+\allsectionsfont{\sffamily}
+\usepackage{caption}
+\usepackage{float}
+\AtBeginDocument{\captionsetup{labelfont={sf,bf},skip=8pt}}
+\newcommand{\notelabel}{\textsf{\textbf{Notes:}}\space}
 
 \usepackage{etoolbox}
 \makeatletter
@@ -28,13 +41,17 @@
 \pretocmd{\maketitle}{\studytablecolorsfalse}{}{}
 \apptocmd{\maketitle}{\studytablecolorstrue}{}{}
 \AtBeginEnvironment{longtable}{%
-  \rowcolors{2}{white}{projectPaleYellow}%
+  \setlength{\LTpre}{8pt}%
+  \setlength{\LTpost}{8pt}%
+  \arrayrulecolor{black}%
+  \setlength{\arrayrulewidth}{0.4pt}%
+  \rowcolors{2}{tableBody}{tableBody}%
   \renewcommand{\arraystretch}{1.15}%
   \setlength{\extrarowheight}{2pt}%
 }
 \AtBeginEnvironment{tabular}{%
   \ifstudytablecolors
-    \rowcolors{2}{white}{projectPaleYellow}%
+    \rowcolors{2}{tableBody}{tableBody}%
   \else
     \rowcolors{2}{}{}%
   \fi
@@ -49,9 +66,58 @@
 \AtBeginDocument{%
   \hypersetup{
     colorlinks=false,
-    citebordercolor={0.753 0 0.627},
-    urlbordercolor={0.753 0 0.627},
-    linkbordercolor={0.753 0 0.627},
+    citebordercolor={0.078 0.333 1.000},
+    urlbordercolor={0.078 0.333 1.000},
+    linkbordercolor={0.078 0.333 1.000},
     pdfborder={0 0 1}
   }
+}
+
+% Keep note layout commands robust inside caption arguments.
+\DeclareRobustCommand{\figurenotes}[1]{%
+  \par\vspace{0.6em}\noindent
+  \makebox[\linewidth][c]{%
+    \parbox{\linewidth}{\footnotesize\notelabel #1}%
+  }%
+}
+
+% Match the paper title to the sans serif section headings.
+\makeatletter
+\AtBeginDocument{%
+  \let\studyoriginaltitle\@title
+  \def\@title{{\sffamily\bfseries\studyoriginaltitle}}%
+}
+\makeatother
+
+% Compact spacing must be set outside the equation's math group.
+\newcommand{\studyDisplaySpacing}{%
+  \setlength{\abovedisplayskip}{8pt}%
+  \setlength{\belowdisplayskip}{8pt}%
+  \setlength{\abovedisplayshortskip}{8pt}%
+  \setlength{\belowdisplayshortskip}{8pt}%
+}
+\AddToHook{cmd/normalsize/after}{\studyDisplaySpacing}
+\AddToHook{cmd/small/after}{\studyDisplaySpacing}
+\AddToHook{cmd/footnotesize/after}{\studyDisplaySpacing}
+\AddToHook{cmd/scriptsize/after}{\studyDisplaySpacing}
+\AddToHook{cmd/large/after}{\studyDisplaySpacing}
+\AddToHook{cmd/Large/after}{\studyDisplaySpacing}
+\AddToHook{cmd/LARGE/after}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{equation}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{equation*}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{align}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{align*}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{alignat}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{alignat*}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{flalign}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{flalign*}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{gather}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{gather*}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{multline}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{multline*}{\studyDisplaySpacing}
+\BeforeBeginEnvironment{displaymath}{\studyDisplaySpacing}
+\AtBeginDocument{%
+  \def\displayskipstretch{1}%
+  \studyDisplaySpacing
+  \raggedbottom
 }
