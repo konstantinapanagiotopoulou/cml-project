@@ -57,12 +57,20 @@ execute:
 #| label: setup
 #| include: false
 
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from sklearn.model_selection import train_test_split
-from matplotlib.patches import FancyBboxPatch
+
+from experiment.plotting import plot_performance, plot_paired_comparison
+from experiment.architecture import plot_architectures
+from experiment.reporting import load_main_summary, performance_table, implementation_listing
+from experiment.evaluation import (
+    paired_squared_errors, summarize_paired_errors,
+)
 ```
 
 # Introduction
@@ -257,46 +265,111 @@ The parameter $\beta$ controls the weight of targeted regularization. Setting it
 
 ## Data-Generating Process {#dgp}
 
-I simulate observational datasets containing $N=2{,}000$ observations. The covariate vector is partitioned as $X=(X_C,X_O)$, where $X_C$ contains five confounders and $X_O$ contains five outcome-only predictors. All covariates are drawn independently from standard normal distributions.
-
-Treatment is assigned according to a Bernoulli distribution with a probability determined exclusively by $X_C$ for each unit. The potential outcomes depend on both $X_C$ and $X_O$, with the parameter $\gamma$ controlling the contribution and predictive strength of the outcome-only predictors, which provide information about outcomes without driving treatment assignment. The potential outcomes occur as follows:
+I simulate observational datasets containing $N=2{,}000$ observations. The covariate vector is partitioned as $X=(X_{\mathrm{C}},X_{\mathrm{O}})$, where $X_{\mathrm{C}}$ contains five confounders and $X_{\mathrm{O}}$ contains five outcome-only predictors. All covariates are drawn independently from standard normal distributions. I choose linear relationships to keep the contributions of the two covariate groups interpretable. The functions $g$ and $q$ capture their contributions to the untreated outcome (see also @eq-simulated-outcomes):
 
 $$
-Y_i(0)=g(X_{C,i})+\gamma q(X_{O,i})+\epsilon_i \quad \text{and}
+g(X_{\mathrm{C},i})=\frac{1}{\sqrt{5}}\sum_{j=1}^{5}X_{\mathrm{C},ij},
+\qquad
+q(X_{\mathrm{O},i})=\frac{1}{\sqrt{5}}\sum_{j=1}^{5}X_{\mathrm{O},ij}.
+$$ {#eq-linear-contributions}
+Dividing each sum by $\sqrt{5}$ gives both contributions variance one, placing them on the same scale before applying $\gamma$.
+
+Treatment is assigned according to a Bernoulli distribution with a probability determined exclusively by $X_{\mathrm{C}}$ for each unit:
+
 $$
+\begin{gathered}
+T_i \sim \operatorname{Bernoulli}(e(X_i)),
+\qquad e(X_i)=\sigma\!\left(a f(X_{\mathrm{C},i})\right), \\
+f(X_{\mathrm{C},i})=g(X_{\mathrm{C},i}),
+\qquad a=1.
+\end{gathered}
+$$ {#eq-treatment-assignment}
+Here, $\sigma$ is the logistic sigmoid function with $0 < \sigma(z) < 1$, ensuring positivity (@eq-overlap). $a$ controls how strongly the confounders influence treatment assignment. In this simulation, treatment depends only on the observed covariates; there exists no latent variable driving both treatment assignment and outcome. Therefore, once we condition on the observed covariates, @eq-exchangeability holds.
+
+The potential outcomes depend on both $X_{\mathrm{C}}$ and $X_{\mathrm{O}}$, with the parameter $\gamma$ controlling the contribution and predictive strength of the outcome-only predictors:
+
 $$
-Y_i(1)=Y_i(0)+\tau \text{,} \quad \tau=2.
-$$
-The functions $g$ and $q$ capture the contributions of the confounders and the outcome-only predictors to the outcome, respectively. The contribution of the outcome-only predictors, $q(X_O)$, is normalized to have variance one, so that the variance of $\gamma q(X_O)$ equals $\gamma^2$. Outcome noise is drawn independently from a standard normal distribution. The treatment effect is constant across individuals, implying a true ATE of $\tau=2$. The observed outcome is obtained from the potential outcome corresponding to the assigned treatment.
+\begin{aligned}
+Y_i(0)&=g(X_{\mathrm{C},i})+\gamma q(X_{\mathrm{O},i})+\epsilon_i, \qquad Y_i(1)&=Y_i(0)+\tau,
+\qquad \tau=2.
+\end{aligned}
+$$ {#eq-simulated-outcomes}
+Outcome noise is drawn independently from a standard normal distribution. The treatment effect is constant across individuals, implying a true ATE of $\tau=2$. The observed outcome is obtained from the potential outcome corresponding to the assigned treatment. As nobody's outcome depends on anyone else's treatment, there is no interference (@eq-consistency).
 
 ## Simulation Scenarios {#scenarios}
 
-* Hold the number of covariates, sample size, confounding mechanism, and noise variance constant; vary only $\gamma$:
+I vary $\gamma\in\{0,0.5,1,2,4\}$ and conduct 100 Monte Carlo repetitions. At $\gamma=0$, the outcome-only predictors make no contribution to outcomes. At $\gamma=1$, their contribution has the same scale as the confounder contribution; at $\gamma=2$ and $\gamma=4$, it has twice and four times that scale, respectively. More precisely, the variance of $\gamma q(X_{\mathrm{O}})$ equals $\gamma^2$, while the variance of $g(X_{\mathrm{C}})$ remains one.
 
+I hold the sample size, covariate distributions, confounding mechanism, and noise distribution fixed. Within each repetition, I also reuse the same covariates, treatment assignments, and noise across $\gamma$ scenarios. New random draws are used in each repetition. Keeping the confounder contribution $g$ constant can help us answer whether Dragonnet's performance compared to TARNet changes as outcome-only predictors become stronger relative to confounders in determining outcomes.
+
+## Model Implementation and Training {#sec-model-training}
+
+I compare TARNet, basic Dragonnet, and Dragonnet with targeted regularization. I adapt the PyTorch implementation in Tutorial 4 accompanying @koch2023primer. All three models use three shared layers of 200 units and two hidden layers of 100 units per outcome head, with ReLU activations and linear outcome outputs. Dragonnet additionally includes a single-neuron propensity-score head. In targeted Dragonnet, the learned adjustment parameter $\epsilon$ is a scalar initialized at zero. In each Monte Carlo repetition, I divide the 2,000 observations into 1,400 training and 600 validation observations. I set $\alpha=1$ for both Dragonnet variants and $\beta=1$ for targeted regularization. Following Tutorial 4 [@koch2023primer], no L2 penalty is applied ($\lambda=0$). For the full model implementation and training procedure, consult the code provided in [Appendix C](#sec-implementation-code).
+
+## Evaluation {#sec-evaluation}
+
+For each repetition, I generate an additional 10,000 independent test covariate vectors and use them to average predicted treatment effects. The same test covariates are used across models and $\gamma$ scenarios. Let $\hat\tau_r$ denote an estimated ATE in repetition $r$, and let $R=100$. I evaluate each method at each value of $\gamma$ using:
+
+$$
+\begin{aligned}
+\widehat{\operatorname{Bias}}&=\frac{1}{R}\sum_{r=1}^{R}\hat\tau_r-\tau, \qquad 
+\widehat{\operatorname{RMSE}}&=\sqrt{\frac{1}{R}\sum_{r=1}^{R}(\hat\tau_r-\tau)^2}.
+\end{aligned}
+$$ {#eq-simulation-metrics}
 
 # Results {#results}
 
-
-
-A silly block just to see how the code appears:
+@fig-pilot-performance compares bias and RMSE across the three models across 100 repetitions for each value of $\gamma$. The full estimates can be found in @tbl-pilot-performance in [Appendix D](#sec-simulation-results). TARNet and basic Dragonnet tend to overestimate the true ATE when $\gamma$ is small. Both biases approach zero as the outcome-only contribution becomes stronger: at $\gamma=4$, TARNet's bias is approximately $0.007$, while basic Dragonnet's is $-0.0002$. Their RMSEs also decline overall, from approximately $0.145$ and $0.138$ at $\gamma=0$ to $0.062$ for both models at $\gamma=4$. Dragonnet with targeted adjustment has the lowest RMSE among the three models at $\gamma\in\{0,0.5,1,2\}$. Its advantage is largest when the outcome-only predictors make no contribution. At $\gamma=4$, however, the three models have similar RMSEs, ranging from approximately $0.062$ to $0.064$. Basic Dragonnet has the smallest absolute bias at $\gamma=2$ and $\gamma=4$, so the model with the lowest RMSE does not always have the smallest absolute bias.
 
 ```{python}
-#| label: crossing-times
-#| code-fold: show
+#| label: load-pilot-results
+#| include: false
 
-ducks = pd.DataFrame({
-    "lamp": ["Still", "Still", "Swiveled", "Swiveled"],
-    "seconds": [12, 14, 9, 11],
-})
-
-mean_times = ducks.groupby("lamp")["seconds"].mean()
-for lamp, seconds in mean_times.items():
-    print(f"{lamp}: {seconds:.1f} seconds")
+pilot_summary = load_main_summary(Path("output/experiment/final_100"))
 ```
 
-# Discussion
+```{python}
+#| label: fig-pilot-performance
+#| echo: false
+#| fig-scap: "ATE bias and RMSE"
+#| fig-cap: |
+#|   ATE bias and RMSE across 100 Monte Carlo repetitions as the strength of outcome-only predictors increases.
+#|   `\figurenotes{`{=latex}`<span class="figure-notes"><strong class="note-label">Notes:</strong>`{=html} Each point summarizes 100 simulation repetitions at the indicated $\gamma$, using the same datasets across methods. Bias is the average estimated ATE minus the true ATE, $\tau=2$. RMSE is the square root of the average squared difference between estimated and true ATEs. The dashed line marks zero bias. See [Appendix D](#sec-simulation-results) for @tbl-pilot-performance, which contains the experiment results. `}`{=latex}`</span>`{=html}
 
-Some stuff to be discussed.
+if pilot_summary is not None:
+    plot_performance(pilot_summary)
+    plt.show()
+```
+
+@fig-paired-comparison calculates basic Dragonnet's signed estimation error minus TARNet's signed estimation error within each shared dataset, and does the same for squared estimation errors. I choose basic over targeted Dragonnet because focusing only on the additional treatment prediction task is more relevant to the research question. Averaging the paired differences gives the differences in bias and mean squared error, respectively. Basic Dragonnet has lower RMSE than TARNet at every value of $\gamma$, although the difference is very small at $\gamma=4$. Its bias advantage first grows, but then shrinks. The paired bias difference reaches $-0.031$ at $\gamma=1$, and returns toward zero at $\gamma=4$. The paired mean squared error differences show a similar pattern, rising before plummeting to $-0.00001$ at $\gamma=4$.
+
+```{python}
+#| label: compute-paired-comparison
+#| include: false
+
+paired_summary = None
+if pilot_summary is not None:
+    saved_estimates = pd.read_csv("output/experiment/final_100/estimates.csv")
+    paired_errors = paired_squared_errors(saved_estimates)
+    paired_summary = summarize_paired_errors(paired_errors)
+```
+
+```{python}
+#| label: fig-paired-comparison
+#| echo: false
+#| fig-scap: "Paired comparison of Dragonnet and TARNet"
+#| fig-cap: |
+#|   Differences in ATE bias (left) and mean squared ATE error (right) between basic Dragonnet and TARNet across 100 Monte Carlo repetitions.
+#|   `\figurenotes{`{=latex}`<span class="figure-notes"><strong class="note-label">Notes:</strong>`{=html} For this comparison, I choose basic Dragonnet to isolate the extra treatment prediction task---i.e., the feature motivating my research question. At each $\gamma$, both models are fitted to the same simulated datasets, and differences are calculated within each of 100 repetitions before averaging. All differences subtract TARNet from Dragonnet. Error bars show plus or minus one Monte Carlo standard error of the paired mean difference. `}`{=latex}`</span>`{=html}
+
+if paired_summary is not None:
+    plot_paired_comparison(paired_summary)
+    plt.show()
+```
+
+# Discussion and Conclusion
+
+Overall, the results suggest that Dragonnet's advantage over TARNet diminishes when outcome-only predictors become sufficiently strong relative to confounders. However, the advantage does not decline steadily across the full $\gamma$ range: it initially grows, is largest at $\gamma=1$, and _then_ decreases. The results therefore support the hypothesized pattern over the _higher_-$\gamma$ scenarios, rather than a monotonic decline across all scenarios.
 
 # References {.unnumbered}
 
@@ -313,8 +386,8 @@ Some stuff to be discussed.
 | $i$ | Observation index. |
 | $N$ | Number of training observations. |
 | $X_i$ | Covariate vector for observation $i$. |
-| $X_{C,i}$ | Confounders for observation $i$. |
-| $X_{O,i}$ | Outcome-only predictors for observation $i$. |
+| $X_{\mathrm{C},i}$ | Confounders for observation $i$. |
+| $X_{\mathrm{O},i}$ | Outcome-only predictors for observation $i$. |
 | $T_i\in\{0,1\}$ | Treatment indicator: $0$ for control and $1$ for treatment. |
 | $Y_i$ | Observed outcome. |
 | $Y_i(0),\;Y_i(1)$ | Potential outcomes under control and treatment, respectively. |
@@ -329,10 +402,10 @@ Some stuff to be discussed.
 | $R(h_0,h_1)$ | Complexity penalty on the outcome heads. |
 | $\lambda$ | Weight of the regularization penalty. |
 | $\alpha$ | Weight of Dragonnet's treatment-prediction loss. |
-| $f(X_C)$ | Function determining treatment assignment before the sigmoid transformation. |
+| $f(X_{\mathrm{C}})$ | Function determining treatment assignment before the sigmoid transformation. |
 | $\sigma$ | Logistic sigmoid function, $\sigma(z)=1/(1+e^{-z})$. |
-| $g(X_C)$ | Confounders' contribution to the untreated outcome. |
-| $q(X_O)$ | Outcome-only predictors' contribution to the untreated outcome. |
+| $g(X_{\mathrm{C}})$ | Confounders' contribution to the untreated outcome. |
+| $q(X_{\mathrm{O}})$ | Outcome-only predictors' contribution to the untreated outcome. |
 | $\gamma$ | Strength of the outcome-only predictors. |
 | $\epsilon_i$ | Outcome noise for observation $i$. |
 
@@ -354,222 +427,66 @@ Some stuff to be discussed.
 #| fig-height: 12.7
 #| echo: false
 
-ink = "#273444"
-blue = "#1455FF"
-blue_fill = "#EDF2FF"
-red_fill = "#FCF3F3"
-red_border = "#C99292"
-
-# Register the Source Sans fonts bundled with the local TeX installation.
-from pathlib import Path
-from matplotlib import font_manager
-
-source_sans_dir = (
-    Path.home() / "Library/TinyTeX/texmf-dist/fonts/opentype/adobe/sourcesans"
-)
-for font_path in source_sans_dir.glob("SourceSans*.otf"):
-    font_manager.fontManager.addfont(str(font_path))
-
-figure_font = font_manager.FontProperties(
-    fname=str(source_sans_dir / "SourceSans3-Regular.otf")
-).get_name()
-
-plt.rcParams.update({
-    "font.family": figure_font,
-    "font.size": 11,
-    "mathtext.fontset": "custom",
-    "mathtext.rm": figure_font,
-    "mathtext.it": f"{figure_font}:italic",
-    "mathtext.bf": f"{figure_font}:bold",
-})
-
-fig, ax = plt.subplots(figsize=(12, 12.7))
-fig.patch.set_facecolor("#F7F7F7")
-ax.set_facecolor("#F7F7F7")
-ax.set(xlim=(0, 12), ylim=(-4.0, 10))
-ax.axis("off")
-
-
-def box(x, y, width, height, text, fill="white", border=ink, fontsize=12):
-    patch = FancyBboxPatch(
-        (x, y), width, height,
-        boxstyle="round,pad=0.03,rounding_size=0.12",
-        facecolor=fill,
-        edgecolor=border,
-        linewidth=1.2,
-        zorder=3,
-    )
-    ax.add_patch(patch)
-    ax.text(
-        x + width / 2, y + height / 2, text,
-        ha="center", va="center",
-        fontsize=fontsize, color=ink, zorder=4,
-    )
-
-
-def arrow(points, dashed=False):
-    style = "--" if dashed else "-"
-    if len(points) > 2:
-        xs, ys = zip(*points[:-1])
-        ax.plot(xs, ys, color=ink, linewidth=1.2, linestyle=style)
-    ax.annotate(
-        "", xy=points[-1], xytext=points[-2],
-        arrowprops=dict(
-            arrowstyle="->", color=ink,
-            linewidth=1.2, linestyle=style,
-        ),
-    )
-
-
-def heading(y, letter, title):
-    ax.text(
-        0.15, y, letter,
-        fontsize=17, weight="bold", color=blue, va="center",
-    )
-    ax.text(
-        0.65, y, title,
-        fontsize=13, weight="bold", color=ink, va="center",
-    )
-
-
-def effect_output(y):
-    box(
-        9.6, y - 0.37, 1.75, 0.74,
-        r"$\hat{\tau}(X)$", blue_fill, blue, 14,
-    )
-    for branch_y in (y + 0.7, y - 0.7):
-        arrow(
-            [(8.58, branch_y), (9.05, branch_y),
-             (9.05, y), (9.57, y)],
-            dashed=True,
-        )
-    ax.text(
-        10.48, y - 0.7,
-        r"$\hat{\mu}_1(X)-\hat{\mu}_0(X)$",
-        ha="center", fontsize=10, color=ink,
-    )
-
-
-def shared_network(y):
-    box(0.55, y - 1, 0.7, 2, r"$X$", blue_fill, blue, 16)
-    box(
-        2, y - 1, 2.1, 2,
-        "Shared\nrepresentation\n" + r"$\Phi(X)$",
-        red_fill, red_border,
-    )
-    arrow([(1.28, y), (1.97, y)])
-
-    for branch_y, treatment in ((y + 0.7, 0), (y - 0.7, 1)):
-        arrow(
-            [(4.13, y), (4.85, y),
-             (4.85, branch_y), (5.22, branch_y)]
-        )
-        box(
-            5.25, branch_y - 0.31, 1.55, 0.62,
-            f"Outcome head {treatment}",
-            red_fill, red_border, 10,
-        )
-        arrow([(6.83, branch_y), (7.42, branch_y)])
-        box(
-            7.45, branch_y - 0.31, 1.1, 0.62,
-            rf"$\hat{{\mu}}_{treatment}(X)$",
-        )
-
-    effect_output(y)
-
-
-# A: two independent outcome networks
-heading(9.55, "A", "Separate outcome networks (T-learner)")
-y = 8.35
-box(0.55, y - 1, 0.7, 2, r"$X$", blue_fill, blue, 16)
-
-for branch_y, treatment in ((y + 0.7, 0), (y - 0.7, 1)):
-    arrow([(1.28, branch_y), (1.97, branch_y)])
-    box(
-        2, branch_y - 0.31, 4.8, 0.62,
-        f"Independent outcome network {treatment}",
-        red_fill, red_border, 11,
-    )
-    arrow([(6.83, branch_y), (7.42, branch_y)])
-    box(
-        7.45, branch_y - 0.31, 1.1, 0.62,
-        rf"$\hat{{\mu}}_{treatment}(X)$",
-    )
-
-effect_output(y)
-
-# B: shared representation and two outcome heads
-heading(6.65, "B", "Shared representation (TARNet)")
-shared_network(5.45)
-
-# C: shared representation, outcome heads, and treatment head
-heading(3.7, "C", "Shared representation with treatment prediction (Dragonnet)")
-shared_network(2.5)
-
-arrow([(4.13, 2.5), (4.55, 2.5), (4.55, 0.76), (5.22, 0.76)])
-box(
-    5.25, 0.45, 1.55, 0.62,
-    "Treatment head", red_fill, red_border, 9.5,
-)
-arrow([(6.83, 0.76), (7.42, 0.76)])
-box(7.45, 0.45, 1.1, 0.62, r"$\hat{e}(X)$")
-
-# Optional training branch within the Dragonnet panel.
-ax.add_patch(FancyBboxPatch(
-    (0.35, -3.65), 11.2, 3.35,
-    boxstyle="round,pad=0.03,rounding_size=0.12",
-    facecolor="#F7F7F7", edgecolor=red_border,
-    linewidth=1.2, linestyle="--", zorder=0,
-))
-ax.text(
-    0.6, -0.65,
-    "Optional: targeted regularization " + r"$(\beta>0)$",
-    fontsize=12, weight="bold", color=ink, va="center",
-)
-box(
-    0.8, -3.1, 2.0, 0.8,
-    "Learned scalar " + r"$\epsilon$",
-    blue_fill, blue, 11,
-)
-box(
-    4.0, -3.3, 2.9, 1.2,
-    "Adjusted factual prediction\n" + r"$h_{T_i}^{*}(X_i)$",
-    blue_fill, blue, 11,
-)
-# Draw a separate connection from each outcome head to the adjustment.
-arrow(
-    [(8.58, 3.2), (8.72, 3.2), (8.72, -1.15),
-     (4.55, -1.15), (4.55, -2.07)],
-    dashed=True,
-)
-arrow(
-    [(8.58, 1.8), (8.95, 1.8), (8.95, -1.45),
-     (5.3, -1.45), (5.3, -2.07)],
-    dashed=True,
-)
-# Keep the propensity connection in its own lane.
-arrow(
-    [(8.0, 0.42), (8.0, -1.8), (6.25, -1.8), (6.25, -2.07)],
-    dashed=True,
-)
-arrow([(2.83, -2.7), (3.97, -2.7)], dashed=True)
-box(
-    8.1, -3.3, 3.3, 1.2,
-    "Additional training loss\n"
-    + r"$\frac{\beta}{N}\sum_{i=1}^{N}(Y_i-h_{T_i}^{*}(X_i))^2$",
-    red_fill, red_border, 10.5,
-)
-arrow([(6.93, -2.7), (8.07, -2.7)], dashed=True)
-box(8.6, -1.1, 2.8, 0.5, "Observed outcomes " + r"$Y_i$", fontsize=10)
-arrow([(10.0, -1.13), (10.0, -2.07)], dashed=True)
-
-
-for separator_y in (6.95, 4.0):
-    ax.plot(
-        [0.15, 11.7], [separator_y, separator_y],
-        color="#E0E4EB", linewidth=0.8,
-    )
-
-fig.subplots_adjust(left=0.015, right=0.99, bottom=0.02, top=0.99)
+plot_architectures()
 plt.show()
+```
+
+\clearpage
+
+# Model Implementation and Training Code {#sec-implementation-code}
+
+The listings below are imported directly from the Python modules used in the experiment. They retain the implementation's docstrings and comments. The architectures and training procedure are adapted from Tutorial 4 accompanying @koch2023primer, and any implementation changes are documented in the repository.
+
+In `config.py`, I specify the experiment settings:
+
+```{python}
+#| label: implementation-settings
+#| echo: false
+#| output: asis
+
+print(implementation_listing("config", ("ExperimentConfig",)))
+```
+
+`models.py` contains the network architecture, as well as the training objectives for each model:
+
+```{python}
+#| label: implementation-network
+#| echo: false
+#| output: asis
+
+print(implementation_listing("models", ("CausalNetwork",)))
+```
+
+```{python}
+#| label: implementation-losses
+#| echo: false
+#| output: asis
+
+print(implementation_listing("models", ("stabilized_propensity", "calculate_loss")))
+```
+
+Lastly, in `training.py`, the data preparation and model fitting take place:
+
+```{python}
+#| label: implementation-fitting
+#| echo: false
+#| output: asis
+
+print(implementation_listing("training", ("split_indices", "as_tensors", "fit_model")))
+```
+
+\clearpage
+
+# Simulation Results {#sec-simulation-results}
+
+```{python}
+#| label: pilot-performance-table
+#| echo: false
+#| output: asis
+
+if pilot_summary is None:
+    print("Results are not yet available.")
+else:
+    print(performance_table(pilot_summary))
+    print("\n" + ': ATE estimates and errors across 100 simulation repetitions per $\\gamma$ value. {#tbl-pilot-performance table-notes="Mean ATE is the average estimate across 100 repetitions (the true ATE is τ = 2). Bias is the average estimated ATE minus the true ATE. RMSE is the square root of the average squared difference between estimated and true ATEs. All methods use the same simulated datasets within each repetition."}')
 ```

@@ -2,9 +2,12 @@
 \usepackage{fvextra}
 \fvset{breaklines=true,breakanywhere=true}
 \AtBeginDocument{%
-  \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{%
-    commandchars=\\\{\},breaklines=true,breakanywhere=true,fontsize=\small
-  }%
+  % Pandoc defines Highlighting only when highlighted code is displayed.
+  \ifdefined\Highlighting
+    \RecustomVerbatimEnvironment{Highlighting}{Verbatim}{%
+      commandchars=\\\{\},breaklines=true,breakanywhere=true,fontsize=\small
+    }%
+  \fi
 }
 \usepackage[most]{tcolorbox}
 \definecolor{projectAccentSoft}{HTML}{E2EEED}
@@ -24,6 +27,7 @@
 \allsectionsfont{\sffamily}
 \usepackage{caption}
 \usepackage{float}
+\usepackage{pdflscape}
 \AtBeginDocument{\captionsetup{labelfont={sf,bf},skip=8pt}}
 \newcommand{\notelabel}{\textsf{\textbf{Notes:}}\space}
 

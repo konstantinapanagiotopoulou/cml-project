@@ -1,10 +1,18 @@
+# macOS
 .DS_Store
+
+# Python environment and caches
 .venv/
-.quarto/
 __pycache__/
+
+# Jupyter checkpoints
 .ipynb_checkpoints/
 
+# Quarto cache and generated files
+.quarto/
 **/*.quarto_ipynb
 /paper_files/
 
+# Generated experiment results and training logs
+/output/experiment/
 /.quarto/

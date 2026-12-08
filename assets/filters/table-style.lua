@@ -2,8 +2,17 @@
 function Table(tbl)
   -- Preserve explicit column proportions when serializing the processed table.
   local header = pandoc.utils.stringify(tbl.head)
+  local is_results = #tbl.colspecs == 5 and header:match('Mean ATE') and header:match('RMSE')
+  local notes = tbl.attributes['table-notes'] or '[Placeholder]'
+  -- Keep Greek text in attributes intact through Quarto, then typeset it as math.
+  notes = notes:gsub('τ', function() return '$\\tau$' end)
+  local note_blocks = pandoc.read(notes, 'markdown').blocks
   local widths = tbl.attributes['tbl-colwidths']
-  if #tbl.colspecs == 2 and
+  if is_results then
+    widths = '7,46,17,15,15'
+  elseif #tbl.colspecs == 3 and header:match('Mean paired difference') then
+    widths = '12,46,42'
+  elseif #tbl.colspecs == 2 and
       (tbl.identifier == 'tbl-notation' or header:match('Symbol') and header:match('Definition')) then
     widths = '18,82'
   elseif #tbl.colspecs == 2 and header:match('Assumption') and header:match('Statement') then
@@ -20,6 +29,29 @@ function Table(tbl)
         tbl.colspecs[i] = {col[1], values[i] / total}
       end
     end
+  end
+  if FORMAT:match('html') then
+    if is_results then
+      local previous_gamma = nil
+      for _, body in ipairs(tbl.bodies) do
+        for _, row in ipairs(body.body) do
+          local gamma = pandoc.utils.stringify(row.cells[1].contents)
+          if previous_gamma and gamma ~= previous_gamma then
+            for _, cell in ipairs(row.cells) do
+              cell.attr.attributes['style'] = 'border-top: 2px solid #273444;'
+            end
+          end
+          previous_gamma = gamma
+        end
+      end
+    end
+    local note_inlines = pandoc.Inlines({
+      pandoc.Strong({pandoc.Str('Notes:')}), pandoc.Space()
+    })
+    note_inlines:extend(note_blocks[1].content)
+    local notes = pandoc.Div({pandoc.Para(note_inlines)},
+                            pandoc.Attr('', {'table-notes'}))
+    return {tbl, notes}
   end
   if not FORMAT:match('latex') then return tbl end
   for _, row in ipairs(tbl.head.rows) do
@@ -50,6 +82,28 @@ function Table(tbl)
   tex = tex:gsub('\\bottomrule[^\n]*', '')
   tex = tex:gsub('\\tabularnewline', '\\tabularnewline\\hline')
   tex = tex:gsub('\\\\\n', '\\\\\\hline\n')
+  -- Preserve explicit math delimiters when Quarto serializes note fragments.
+  local latex_notes = pandoc.Pandoc(note_blocks):walk({
+    Math = function(math)
+      return pandoc.RawInline('latex', '\\(' .. math.text .. '\\)')
+    end
+  })
+  -- Notes follow the table body rather than appearing in its caption.
+  tex = tex .. '\n\\par\\noindent{\\footnotesize\\notelabel ' ..
+        pandoc.write(latex_notes, 'latex') .. '\\par}\n'
+  -- Keep results portrait and distinguish adjacent gamma groups.
+  if is_results then
+    local previous_gamma = nil
+    tex = tex:gsub('\n([%d%.]+) &', function(gamma)
+      local separator = '\n'
+      if previous_gamma and gamma ~= previous_gamma then
+        separator = '\n\\noalign{\\hrule height 1.1pt}\n'
+      end
+      previous_gamma = gamma
+      return separator .. gamma .. ' &'
+    end)
+    tex = '\\begingroup\\small\n' .. tex .. '\\endgroup\n'
+  end
   return pandoc.RawBlock('latex', tex)
 end
 

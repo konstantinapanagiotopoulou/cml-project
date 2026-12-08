@@ -11,4 +11,5 @@ dependencies = [
     "pyyaml",
     "scikit-learn",
     "statsmodels",
+    "torch>=2.15.0",
 ]
