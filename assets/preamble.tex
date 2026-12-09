@@ -21,10 +21,20 @@
 \setlength{\parindent}{1.5em}
 \setlength{\parskip}{0pt}
 
+% Set body text to 10 pt while preserving the heading and title sizes.
+\let\studyoriginalnormalsize\normalsize
+\renewcommand{\normalsize}{%
+  \studyoriginalnormalsize
+  \fontsize{10pt}{12pt}\selectfont
+}
+\AtBeginDocument{\normalsize}
+
 % Use Source Sans Pro for headings and caption labels.
 \usepackage{sourcesanspro}
 \usepackage{sectsty}
 \allsectionsfont{\sffamily}
+\sectionfont{\sffamily\fontsize{13.5pt}{16.5pt}\selectfont}
+\subsectionfont{\sffamily\fontsize{11.5pt}{14pt}\selectfont}
 \usepackage{caption}
 \usepackage{float}
 \usepackage{pdflscape}
@@ -89,7 +99,9 @@
 \makeatletter
 \AtBeginDocument{%
   \let\studyoriginaltitle\@title
-  \def\@title{{\sffamily\bfseries\studyoriginaltitle}}%
+  \def\@title{{\Large\sffamily\bfseries\studyoriginaltitle}}%
+  \let\studyoriginalauthor\@author
+  \def\@author{{\sffamily\bfseries\studyoriginalauthor}}%
 }
 \makeatother
 
