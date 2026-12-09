@@ -82,12 +82,12 @@ Various neural network architectures have been building upon each other to impro
 
 ## Causal Identification
 
-In the potential outcomes framework, each unit is assigned some binary treatment $T_i \in {0,1}$. $Y_i(1)$ denotes the potential outcome for individual $i$ if they are treated ($T_i=1$), and $Y_i(0)$ denotes the potential outcome if they are not ($T_i=0$). The fundamental problem of causal inference is that $Y_i(1)$ and $Y_i(0)$ can never be observed simultaneously for the same person [@bai2025primer]. We can only observe the outcome $Y_i$ given by $Y_i = Y_i(1)T_i + Y_i(0)(1-T_i)$. A causal effect, then, emerges as a contrast between an observed (factual) outcome and an unobserved (counterfactual) one [@holland1986statistics]. The Average Treatment Effect (ATE) is:
+In the potential outcomes framework, each unit is assigned some binary treatment $T_i \in {0,1}$. $Y_i(1)$ denotes the potential outcome for individual $i$ if they are treated ($T_i=1$), and $Y_i(0)$ denotes the potential outcome if they are not ($T_i=0$). The fundamental problem of causal inference is that $Y_i(1)$ and $Y_i(0)$ can never be observed simultaneously for the same person [@bai2025primer]. We can only observe the outcome $Y_i$ given by $Y_i = Y_i(1)T_i + Y_i(0)(1-T_i)$. The Average Treatment Effect (ATE), then, emerges as a contrast between an observed (factual) outcome and an unobserved (counterfactual) one [@holland1986statistics]:
 
 $$
 \text{ATE} =\tau = \mathbb{E}[Y(1)-Y(0)].
 $$ {#eq-ate}
-Identifying the ATE from observational data requires identification assumptions. First, consistency and no interference states that the treatment is well-defined, and each unit's potential outcomes do not depend on other units' treatment. The observed outcome equals the potential outcome under the treatment received: $Y_i=Y_i(T_i)$. Second, conditional ignorability states that, conditional on observed covariates, treatment assignment is independent of the potential outcomes: $\{Y(0),Y(1)\}\perp\!\!\!\perp T\mid X$. Third, overlap states that units have a positive probability of receiving either treatment at every covariate value in the target population: $0<P(T=1\mid X)$, almost surely. In this observational simulation, these assumptions hold by construction (see @sec-dgp).
+Distilling the ATE from observational data requires identification assumptions. First, consistency and no interference states that the treatment is well-defined, and each unit's potential outcomes do not depend on other units' treatment. The observed outcome equals the potential outcome under the treatment received: $Y_i=Y_i(T_i)$. Second, conditional ignorability states that, conditional on observed covariates, treatment assignment is independent of the potential outcomes: $\{Y(0),Y(1)\}\perp\!\!\!\perp T\mid X$. Third, overlap states that units have a positive probability of receiving either treatment at every covariate value in the target population: $0<P(T=1\mid X)<1$, almost surely.
 
 ## Propensity Score Sufficiency {#sec-prop-score}
 
@@ -95,14 +95,12 @@ The propensity score $e(X)$ refers to the probability of being assigned to a par
 $$
 \tau = \mathbb{E}\left[\mathbb{E}[Y \mid e(X), T=1]-\mathbb{E}[Y \mid e(X), T=0]\right].
 $$ 
-This means that controlling for the parts of $X$ that is predictive of the _treatment_ is enough; information in $X$ that matters for outcome but not treatment prediction is irrelevant for causal effect estimation and can be disregarded, even if outcome prediction worsens. This treatment-modeling intuition by @shi2019dragonnet, which motivates the Dragonnet network, illuminates the difference between confouders and outcome-only predictors: the former drive both treatment assignment and outcome, while the latter influence only the outcome [@brookhart2006variable]. 
+This means that controlling for the parts of $X$ that is predictive of the _treatment_ is enough; information in $X$ that matters for outcome but not treatment prediction is irrelevant for causal effect estimation and can be disregarded, even if outcome prediction worsens. This treatment-modeling intuition by @shi2019dragonnet, which motivates the Dragonnet network, illuminates the difference between confounders and outcome-only predictors: the former drive both treatment assignment and outcome, while the latter influence only the outcome [@brookhart2006variable]. 
 
 
 # TARNet and Dragonnet for Causal Estimation {#sec-neural-nets}
 
-What is the promise of modern neural networks for causal estimation? That they can learn a function $\Phi(X)$ to _represent_ the covariates in a way that decorrelates them from the treatment. This is balancing through representation learning. It forms part of multi-task learning, which aims to balance representation learning with outcome prediction and thus allows for multiple loss functions [@koch2023primer]. 
-
-TARNet, introduced by @shalit2017estimating, is a two-headed neural network. It extends the older T-learner architecture, in which two separate feed-forward networks model each potential outcome, to also include shared representation layers. These layers must eventually predict both potential outcomes and, for this reason, they must learn to balance the data through learning $\Phi(X)$. To encourage this, both heads backpropagate their gradients towards those shared representation layers. In training, TARNet minimizes the prediction error of factual outcomes, plus a regularization penalty. For a continuous outcome: 
+What is the promise of modern neural networks for causal estimation? That they can learn a function $\Phi(X)$ to _represent_ the covariates in a way that decorrelates them from the treatment. This is balancing through representation learning [@koch2023primer]. TARNet, introduced by @shalit2017estimating, is a two-headed neural network. It extends the older T-learner architecture, in which two separate feed-forward networks model each potential outcome, to also include shared representation layers. These layers must eventually predict both potential outcomes and, for this reason, they must learn to balance the data through learning $\Phi(X)$. To encourage this, both heads backpropagate their gradients towards those shared representation layers. In training, TARNet minimizes the prediction error of factual outcomes. For a continuous outcome: 
 
 $$
 \min_{\Phi, h_0, h_1}
@@ -113,9 +111,9 @@ T_i\left(Y_i - h_1(\Phi(X_i))\right)^2
 \right]
 + \lambda R(h_0,h_1).
 $$ {#eq-tarnet-loss}
-Here, $h_0$ and $h_1$ denote the control and treatment outcome heads, respectively; these are responsible for outcome prediction. The term $R(h_0,h_1)$ penalizes model complexity, and $\lambda$ controls the strength of regularization.
+Here, $h_0$ and $h_1$ denote the control and treatment outcome heads, respectively. The term $R(h_0,h_1)$ penalizes model complexity, and $\lambda$ controls the strength of regularization.
 
-For Dragonnet, @shi2019dragonnet extend TARNet by adding a propensity-score head (see @sec-prop-score). This results in a modified training objective that minimizes factual outcome prediction error _and_ treatment prediction error, plus a regularization penalty:
+For Dragonnet, @shi2019dragonnet extend TARNet by adding a propensity-score head (see @sec-prop-score). This results in a modified training objective that minimizes factual outcome prediction error _and_ treatment prediction error:
 
 $$
 \begin{aligned}
@@ -133,7 +131,7 @@ T_i\log\pi(\Phi(X_i))
 +\lambda R(h_0,h_1).
 \end{aligned}
 $$ {#eq-dragonnet-loss}
-Here, $\pi(\Phi(X_i))$ estimates the probability of receiving treatment given information from the shared representation; $e(X)=\pi(\Phi(X))$. The hyperparameter $\alpha$ weighs the loss components, while $\lambda$ controls the strength of regularization. Dragonnet's objective is designed around a trade-off ($\alpha$) between predicting accurately and representing $e(X)$ well, with an aim to improve ATE estimation downstream [@shi2019dragonnet].
+Here, $\pi(\Phi(X_i))$ estimates the probability of receiving treatment given information from the shared representation; $e(X)=\pi(\Phi(X))$. The hyperparameter $\alpha$ weighs the loss components, while $\lambda$ controls the strength of regularization.
 
 Inspired by non-parametric estimation theory and targeted maximum likelihood estimation (TMLE), @shi2019dragonnet further modify Dragonnet's training objective to improve ATE estimation. This addition is called targeted regularization and it yields an _adjusted_ outcome prediction:
 
@@ -166,7 +164,7 @@ T_i\log\pi(\Phi(X_i))
 \left(Y_i-h_{T_i}^*(X_i)\right)^2.
 \end{aligned}
 $$ {#eq-dragonnet-targreg-loss}
-The parameter $\beta$ controls the weight of targeted regularization. Setting it equal to zero retrieves basic Dragonnet.
+$\beta$ controls the weight of targeted regularization; setting it equal to zero retrieves basic Dragonnet.
 
 @fig-causal-architectures in [Appendix A](#sec-architectures) visually compares the T-learner, TARNet, and Dragonnet.
 
@@ -175,55 +173,48 @@ The parameter $\beta$ controls the weight of targeted regularization. Setting it
 
 ## Data-Generating Process {#sec-dgp}
 
-I simulate observational datasets containing $N=2{,}000$ observations. The covariate vector is partitioned as $X=(X_{\mathrm{C}},X_{\mathrm{O}})$, where $X_{\mathrm{C}}$ contains five confounders and $X_{\mathrm{O}}$ contains five outcome-only predictors. All covariates are drawn independently from standard normal distributions. I choose linear relationships to keep the contributions of the two covariate groups interpretable. The functions $g$ and $q$ capture their contributions to the untreated outcome (see also @eq-simulated-outcomes):
+I simulate observational datasets containing $N=2{,}000$ observations. The covariate vector is partitioned as $X=(X_{\mathrm{C}},X_{\mathrm{O}})$, where $X_{\mathrm{C}}$ contains five confounders and $X_{\mathrm{O}}$ contains five outcome-only predictors. All covariates are drawn independently from standard normal distributions. The functions $g$ and $q$ capture their contributions to the untreated outcome (see also @eq-simulated-outcomes):
 
 $$
 g(X_{\mathrm{C},i})=\frac{1}{\sqrt{5}}\sum_{j=1}^{5}X_{\mathrm{C},ij},
 \qquad
 q(X_{\mathrm{O},i})=\frac{1}{\sqrt{5}}\sum_{j=1}^{5}X_{\mathrm{O},ij}.
 $$ {#eq-linear-contributions}
-Dividing each sum by $\sqrt{5}$ gives both contributions variance one, placing them on the same scale before applying $\gamma$.
+Dividing each sum by $\sqrt{5}$ gives both contributions variance one, placing them on the same scale.
 
 Treatment is assigned to each unit according to a Bernoulli distribution with a probability determined exclusively by $X_{\mathrm{C}}$:
 
 $$
 \begin{gathered}
 T_i \sim \operatorname{Bernoulli}(e(X_i)),
-\qquad e(X_i)=\sigma\!\left(a f(X_{\mathrm{C},i})\right), \\
-f(X_{\mathrm{C},i})=g(X_{\mathrm{C},i}),
+\qquad e(X_i)=\sigma\!\left(a f(X_{\mathrm{C},i})\right),
+\qquad f(X_{\mathrm{C},i})=g(X_{\mathrm{C},i}),
 \qquad a=1.
 \end{gathered}
 $$ {#eq-treatment-assignment}
-Here, $\sigma$ is the logistic sigmoid function with $0 < \sigma(z) < 1$, ensuring positivity. $a$ controls how strongly the confounders influence treatment assignment. In this simulation, treatment depends only on the observed covariates; there exists no latent variable driving both treatment assignment and outcome. Therefore, once we condition on the observed covariates, exchangeability holds.
+Here, $\sigma$ is the logistic sigmoid function with $0 < \sigma(z) < 1$, ensuring positivity. $a$ controls how strongly the confounders influence treatment assignment. In this simulation, treatment depends only on the observed covariates; there exists no latent variable driving both treatment assignment and outcome. Therefore, once we condition on said observed covariates, exchangeability holds.
 
 The potential outcomes depend on both $X_{\mathrm{C}}$ and $X_{\mathrm{O}}$, with the parameter $\gamma$ controlling the contribution and predictive strength of the outcome-only predictors:
 
 $$
 \begin{aligned}
-Y_i(0)&=g(X_{\mathrm{C},i})+\gamma q(X_{\mathrm{O},i})+\epsilon_i, \qquad Y_i(1)&=Y_i(0)+\tau,
+Y_i(0)&=g(X_{\mathrm{C},i})+\gamma q(X_{\mathrm{O},i})+\epsilon_i, \qquad Y_i(1)=Y_i(0)+\tau,
 \qquad \tau=2.
 \end{aligned}
 $$ {#eq-simulated-outcomes}
-Outcome noise is drawn independently from a standard normal distribution. The treatment effect is constant across individuals, implying a true ATE of $\tau=2$. The observed outcome is obtained from the potential outcome corresponding to the assigned treatment. As nobody's outcome depends on anyone else's treatment, there is no interference.
+The outcome noise $\epsilon_i$ is drawn independently from a standard normal distribution. The treatment effect is constant across individuals, implying a true ATE of $\tau=2$. The observed outcome is obtained from the potential outcome corresponding to the assigned treatment. As nobody's outcome depends on anyone else's treatment, there is no interference.
 
 ## Simulation Scenarios {#sec-scenarios}
 
-I vary $\gamma\in\{0,0.5,1,2,4\}$ and conduct 100 Monte Carlo repetitions. At $\gamma=0$, the outcome-only predictors make no contribution to outcomes. At $\gamma=1$, their contribution has the same scale as the confounder contribution; at $\gamma=2$ and $\gamma=4$, it has twice and four times that scale, respectively. More precisely, the variance of $\gamma q(X_{\mathrm{O}})$ equals $\gamma^2$, while the variance of $g(X_{\mathrm{C}})$ remains one. I hold the sample size, covariate distributions, confounding mechanism, and noise distribution fixed. Within each repetition, I use new random draws, but I reuse the same covariates, treatment assignments, and noise across $\gamma$ scenarios. Keeping the confounder contribution $g$ constant can help us answer whether Dragonnet's performance compared to TARNet changes as outcome-only predictors become stronger relative to confounders in determining outcomes.
+I vary $\gamma\in\{0,0.5,1,2,4\}$ and conduct 100 Monte Carlo repetitions. At $\gamma=0$, the outcome-only predictors make no contribution to outcomes. At $\gamma=1$, their contribution has the same scale as the confounder contribution; at $\gamma=2$ and $\gamma=4$, it has twice and four times that scale, respectively. More precisely, the variance of $\gamma q(X_{\mathrm{O}})$ equals $\gamma^2$, while the variance of $g(X_{\mathrm{C}})$ remains constant at one---and this can elucidate whether Dragonnet's performance changes as outcome-only predictors become stronger relative to confounders in determining outcomes. I hold the sample size, covariate distributions, confounding mechanism, and noise distribution fixed. Within each repetition, I use new random draws, but I reuse the same covariates, treatment assignments, and noise across $\gamma$ scenarios. 
 
 ## Model Implementation, Training, and Evaluation {#sec-model-training-eval}
 
-I compare TARNet, basic Dragonnet, and Dragonnet with targeted regularization. I adapt the PyTorch implementation in Tutorial 4 accompanying @koch2023primer. For the full model implementation and training code, consult [Appendix B](#sec-implementation-code). For each repetition, I generate an additional 10,000 independent test covariate vectors and use them to average predicted treatment effects. The same test covariates are used across models and $\gamma$ scenarios. Let $\hat\tau_r$ denote an estimated ATE in repetition $r$, and let $R=100$. I evaluate each method at each value of $\gamma$ using:
-
-$$
-\begin{aligned}
-\widehat{\operatorname{Bias}}&=\frac{1}{R}\sum_{r=1}^{R}\hat\tau_r-\tau, \qquad 
-\widehat{\operatorname{RMSE}}&=\sqrt{\frac{1}{R}\sum_{r=1}^{R}(\hat\tau_r-\tau)^2}.
-\end{aligned}
-$$ {#eq-simulation-metrics}
+I compare TARNet, basic Dragonnet, and Dragonnet with targeted regularization. I adapt the PyTorch implementation in Tutorial 4 accompanying @koch2023primer. For the full model implementation and training code, consult [Appendix B](#sec-implementation-code). For each repetition, I generate an additional 10,000 independent test covariate vectors and use them to average predicted treatment effects. The same test covariates are used across models and $\gamma$ scenarios. Let $\hat\tau_r$ denote an estimated ATE in repetition $r$, and let $R=100$. I evaluate each method at each value of $\gamma$ using two metrics: the bias, equal to $\frac{1}{R}\sum_{r=1}^{R}\hat\tau_r-\tau$, and the RMSE, equal to $\sqrt{\frac{1}{R}\sum_{r=1}^{R}(\hat\tau_r-\tau)^2}$.
 
 # Results and Discussion {#sec-results}
 
-@fig-pilot-performance compares bias and RMSE across the three models across 100 repetitions for each value of $\gamma$. The full estimates can be found in @tbl-pilot-performance in [Appendix C](#sec-simulation-results). TARNet and basic Dragonnet tend to overestimate the true ATE when $\gamma$ is small, but both biases approach zero as the outcome-only contribution becomes stronger: at $\gamma=4$, TARNet's bias is approximately $0.007$, while basic Dragonnet's is $-0.0002$. Their RMSEs also decline overall, from approximately $0.145$ and $0.138$ at $\gamma=0$ to $0.062$ for both models at $\gamma=4$. Dragonnet with targeted adjustment has the lowest RMSE among the three models at $\gamma\in\{0,0.5,1,2\}$, but its advantage is largest when the outcome-only predictors make no contribution. At $\gamma=4$ the three models have similar RMSEs.
+@fig-pilot-performance compares bias and RMSE across the three models across 100 repetitions for each value of $\gamma$. The full estimates can be found in @tbl-pilot-performance in [Appendix C](#sec-simulation-results). All models tend to overestimate the true ATE when $\gamma$ is small, but biases approach zero as the outcome-only contribution becomes stronger. The RMSEs also decline overall, from approximately $0.145$ and $0.138$ at $\gamma=0$ to $0.062$ for both models at $\gamma=4$. Dragonnet with targeted adjustment has the lowest RMSE among the three models at $\gamma\in\{0,0.5,1,2\}$, but its advantage is largest when the outcome-only predictors make no contribution.
 
 ```{python}
 #| label: load-pilot-results
@@ -237,15 +228,15 @@ pilot_summary = load_main_summary(Path("output/experiment/final_100"))
 #| echo: false
 #| fig-scap: "ATE bias and RMSE"
 #| fig-cap: |
-#|   ATE bias and RMSE across 100 Monte Carlo repetitions as the strength of outcome-only predictors increases.
-#|   `\figurenotes{`{=latex}`<span class="figure-notes"><strong class="note-label">Notes:</strong>`{=html} Each point summarizes 100 simulation repetitions at the indicated $\gamma$, using the same datasets across methods. Bias is the average estimated ATE minus the true ATE, $\tau=2$. RMSE is the square root of the average squared difference between estimated and true ATEs. The dashed line marks zero bias. See [Appendix C](#sec-simulation-results) for @tbl-pilot-performance, which contains the experiment results. `}`{=latex}`</span>`{=html}
+#|   ATE bias and RMSE across 100 Monte Carlo repetitions as $\gamma$ increases.
+#|   `\figurenotes{`{=latex}`<span class="figure-notes"><strong class="note-label">Notes:</strong>`{=html} Each point summarizes 100 simulation repetitions at the indicated $\gamma$, using the same datasets across methods. The dashed line marks zero bias. See [Appendix C](#sec-simulation-results) for @tbl-pilot-performance, which contains the experiment results. `}`{=latex}`</span>`{=html}
 
 if pilot_summary is not None:
     plot_performance(pilot_summary)
     plt.show()
 ```
 
-@fig-paired-comparison calculates basic Dragonnet's signed estimation error minus TARNet's signed estimation error within each shared dataset, and does the same for squared estimation errors. I choose basic over targeted Dragonnet because focusing only on the additional treatment prediction task is more relevant to the research question. Averaging the paired differences gives the differences in bias and mean squared error, respectively. Basic Dragonnet has lower RMSE than TARNet at every value of $\gamma$, although the difference is very small at $\gamma=4$. Its bias advantage first grows, but then shrinks. The paired bias difference reaches $-0.031$ at $\gamma=1$, and returns toward zero at $\gamma=4$. The paired mean squared error differences show a similar pattern, rising before plummeting to $-0.00001$ at $\gamma=4$.
+@fig-paired-comparison calculates basic Dragonnet's signed estimation error minus TARNet's signed estimation error within each shared dataset, and does the same for squared estimation errors. I choose basic over targeted Dragonnet because focusing only on the additional treatment prediction task is more relevant to the research question. Averaging the paired differences gives the differences in bias and mean squared error, respectively. Dragonnet's bias advantage reaches $-0.031$ at $\gamma=1$, but then returns toward zero at $\gamma=4$. The paired mean squared error differences show a similar pattern, rising before plummeting to $-0.00001$ at $\gamma=4$.
 
 ```{python}
 #| label: compute-paired-comparison
@@ -263,15 +254,15 @@ if pilot_summary is not None:
 #| echo: false
 #| fig-scap: "Paired comparison of Dragonnet and TARNet"
 #| fig-cap: |
-#|   Differences in ATE bias (left) and mean squared ATE error (right) between basic Dragonnet and TARNet across 100 Monte Carlo repetitions.
-#|   `\figurenotes{`{=latex}`<span class="figure-notes"><strong class="note-label">Notes:</strong>`{=html} At each $\gamma$, both models are fitted to the same simulated datasets, and differences are calculated within each of 100 repetitions before averaging. All differences subtract TARNet from Dragonnet. Error bars show plus or minus one Monte Carlo standard error of the paired mean difference. `}`{=latex}`</span>`{=html}
+#|   Differences in ATE bias (left) and mean squared ATE error (right) between basic Dragonnet and TARNet across 100 Monte Carlo repetitions as $\gamma$ increases.
+#|   `\figurenotes{`{=latex}`<span class="figure-notes"><strong class="note-label">Notes:</strong>`{=html} At each $\gamma$, both models are fitted to the same simulated datasets, and differences are calculated within each of 100 repetitions before averaging. `}`{=latex}`</span>`{=html}
 
 if paired_summary is not None:
     plot_paired_comparison(paired_summary)
     plt.show()
 ```
 
-Overall, the results suggest that Dragonnet's advantage over TARNet diminishes when outcome-only predictors become sufficiently strong relative to confounders. However, the advantage does not decline steadily across the full $\gamma$ range: it initially grows, is largest at $\gamma=1$, and _then_ decreases. The results do support the hypothesized pattern at least over the _higher_-$\gamma$ scenarios, rather than a monotonic decline across all scenarios.
+The results suggest that Dragonnet's advantage over TARNet indeed diminishes when outcome predictors become sufficiently strong relative to confounders. However, the advantage does not decline monotonically across the full $\gamma$ range: it peaks at $\gamma=1$ and then decreases. One possible explanation is that stronger predictor signals push both models to learn the shared outcome structure $g(X_\text{C})+\gamma q(X_\text{O})$ more accurately, reducing estimation error and narrowing Dragonnet's advantage.
 
 # References {.unnumbered}
 
