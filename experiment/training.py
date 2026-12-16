@@ -12,14 +12,33 @@ from .models import CausalNetwork, calculate_loss
 
 
 def split_indices(n: int, validation_fraction: float, seed: int) -> tuple[np.ndarray, np.ndarray]:
-    """Return reproducible training/validation indices, shared by every model."""
+    """Return reproducible training/validation indices, shared by every model.
+
+    Args:
+        n: Total number of observations.
+        validation_fraction: Fraction reserved for validation, rounded up to a whole row.
+        seed: Seed for the random permutation of row indices.
+
+    Returns:
+        tuple[np.ndarray, np.ndarray]: Disjoint training and validation
+        indices, in that order, covering all n rows.
+    """
     order = np.random.default_rng(seed).permutation(n)
     n_validation = int(np.ceil(n * validation_fraction))
     return order[n_validation:], order[:n_validation]
 
 
 def as_tensors(data: SimulationData, indices: np.ndarray) -> tuple[torch.Tensor, ...]:
-    """Convert only observed X, Y, and T to float32 tensors for fitting."""
+    """Convert only observed X, Y, and T to float32 tensors for fitting.
+
+    Args:
+        data: SimulationData containing observed covariates, outcomes, and treatment.
+        indices: One-dimensional array of rows to select, in the desired order.
+
+    Returns:
+        tuple[torch.Tensor, ...]: CPU float32 tensors (X, Y, T), with
+        shapes (len(indices), 10), (len(indices),), and (len(indices),).
+    """
     return tuple(torch.as_tensor(values[indices], dtype=torch.float32)
                  for values in (data.x, data.outcome, data.treatment))
 
@@ -34,6 +53,24 @@ def fit_model(data: SimulationData, variant: str, config: ExperimentConfig,
     variant receives the same minibatch order. No outcome standardization is
     applied: changing gamma therefore changes outcome-loss scale as designed.
     Validation uses the model's own full objective, averaged over observations.
+
+    Args:
+        data: Generated dataset; only observed X, Y, and T enter fitting.
+        variant: One of 'tarnet', 'dragonnet', or 'targeted_dragonnet'.
+        config: Architecture, optimizer, batch size, and stopping settings.
+        train_indices: Rows used for gradient updates, in minibatch order.
+        validation_indices: Held-out rows used for scheduling and checkpoint selection.
+        seed: Torch seed for network initialization.
+
+    Returns:
+        tuple[CausalNetwork, pd.DataFrame, dict]: Model with best validation
+        weights restored and evaluation mode enabled; per-epoch history
+        containing learning rate, total losses, and component losses; and
+        metadata with best_epoch, epochs_run, best_validation_loss, and
+        hit_epoch_limit.
+
+    Raises:
+        FloatingPointError: If training or validation loss is nonfinite.
     """
     torch.manual_seed(seed)
     model = CausalNetwork(variant, config.shared_width, config.outcome_width)

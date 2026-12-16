@@ -23,13 +23,33 @@ VARIANTS = ('tarnet', 'dragonnet', 'targeted_dragonnet')
 
 
 def repetition_seeds(base_seed: int, repetition: int) -> dict[str, int]:
-    """Allocate independent streams for data, test covariates, split, and weights."""
+    """Allocate independent streams for data, test covariates, split, and weights.
+
+    Args:
+        base_seed: Master integer seed for the experiment.
+        repetition: Zero-based replication index.
+
+    Returns:
+        dict[str, int]: Reproducible integer seeds keyed by 'data', 'test',
+        'split', and 'model'.
+    """
     values = np.random.SeedSequence([base_seed, repetition]).generate_state(4)
     return dict(zip(('data', 'test', 'split', 'model'), map(int, values)))
 
 
 def data_diagnostics(data, train_indices, validation_indices) -> dict:
-    """Record treatment balance and true propensity overlap for each replication."""
+    """Record treatment balance and true propensity overlap for each replication.
+
+    Args:
+        data: SimulationData with treatment indicators and true propensities.
+        train_indices: Training row indices.
+        validation_indices: Validation row indices.
+
+    Returns:
+        dict: Training/validation sample and treated counts, plus the
+        minimum, maximum, and 2.5th/97.5th percentiles of true propensities
+        across the full dataset.
+    """
     return {'train_n': len(train_indices), 'validation_n': len(validation_indices),
             'train_treated': int(data.treatment[train_indices].sum()),
             'validation_treated': int(data.treatment[validation_indices].sum()),
@@ -40,21 +60,46 @@ def data_diagnostics(data, train_indices, validation_indices) -> dict:
 
 
 def _write_json(path: Path, contents: dict) -> None:
-    """Atomically replace JSON so interruption cannot leave a partial checkpoint."""
+    """Atomically replace JSON so interruption cannot leave a partial checkpoint.
+
+    Args:
+        path: Destination JSON path; its parent directory must exist.
+        contents: JSON-serializable dictionary to write.
+
+    Returns:
+        None: Replaces path using a temporary sibling file.
+    """
     temporary = path.with_suffix(path.suffix + '.tmp')
     temporary.write_text(json.dumps(contents, indent=2) + '\n')
     temporary.replace(path)
 
 
 def _write_frame(path: Path, frame: pd.DataFrame) -> None:
-    """Atomically replace a CSV snapshot, preserving the previous complete file."""
+    """Atomically replace a CSV snapshot, preserving the previous complete file.
+
+    Args:
+        path: Destination CSV path; its parent directory must exist.
+        frame: DataFrame to serialize without its row index.
+
+    Returns:
+        None: Replaces path using a temporary sibling file.
+    """
     temporary = path.with_suffix(path.suffix + '.tmp')
     frame.to_csv(temporary, index=False)
     temporary.replace(path)
 
 
 def _save_progress(output: Path, state: dict) -> None:
-    """Commit completed fits together, then refresh human-readable CSV snapshots."""
+    """Commit completed fits together, then refresh human-readable CSV snapshots.
+
+    Args:
+        output: Existing run directory receiving the checkpoint and CSV files.
+        state: Dictionary containing 'results', 'fits', and 'diagnostics' lists.
+
+    Returns:
+        None: Writes checkpoint.json first, then nonempty estimates.csv,
+        fits.csv, and data_diagnostics.csv snapshots.
+    """
     _write_json(output / 'checkpoint.json', state)
     for key, filename in (('results', 'estimates.csv'), ('fits', 'fits.csv'),
                           ('diagnostics', 'data_diagnostics.csv')):
@@ -68,6 +113,22 @@ def run_experiment(config: ExperimentConfig, output: Path, *, resume: bool = Fal
     Resume requires the same configuration and numerical package versions.
     An interrupted fit restarts; completed fits are skipped. A process lock
     prevents two runners from writing to the same output directory at once.
+
+    Args:
+        config: ExperimentConfig specifying the DGP, scenarios, fitting, and seeds.
+        output: Run directory; must be new unless resuming an existing run.
+        resume: Whether to load the existing manifest and checkpoint and skip
+            completed fits; configuration and numerical versions must match.
+
+    Returns:
+        pd.DataFrame: Replication-level estimates with repetition, gamma,
+        method, role, ate, true_ate, and error columns. Saves fit histories,
+        checkpoints, diagnostics, summaries, and the run manifest to output.
+
+    Raises:
+        FileExistsError: If a new run targets an existing output directory.
+        ValueError: If resume files, configuration, or versions are invalid.
+        RuntimeError: If another process holds the run directory lock.
     """
     output = Path(output)
     if resume:
@@ -84,7 +145,24 @@ def run_experiment(config: ExperimentConfig, output: Path, *, resume: bool = Fal
 
 
 def _run_experiment(config: ExperimentConfig, output: Path, *, resume: bool) -> pd.DataFrame:
-    """Execute the locked runner using its atomic checkpoint as the source of progress."""
+    """Execute the locked runner using its atomic checkpoint as the source of progress.
+
+    Args:
+        config: ExperimentConfig specifying the DGP, scenarios, fitting, and seeds.
+        output: Existing run directory whose lock is already held by the caller.
+        resume: Whether to load the existing manifest and checkpoint and skip
+            completed fits; configuration and numerical versions must match.
+
+    Returns:
+        pd.DataFrame: Replication-level estimates with repetition, gamma,
+        method, role, ate, true_ate, and error columns. Saves fit histories,
+        checkpoints, diagnostics, summaries, and the run manifest to output.
+
+    Notes:
+        This internal function assumes run_experiment holds the file lock.
+        It sets Torch thread count and deterministic-algorithm mode globally.
+        Failures update the manifest before being propagated to the caller.
+    """
     (output / 'histories').mkdir(exist_ok=True)
     torch.set_num_threads(config.torch_threads)
     torch.use_deterministic_algorithms(True)
@@ -172,7 +250,19 @@ def _run_experiment(config: ExperimentConfig, output: Path, *, resume: bool) -> 
 
 
 def main() -> None:
-    """Run the 100-repetition experiment, or a miniature execution check."""
+    """Run the 100-repetition experiment, or a miniature execution check.
+
+    Args:
+        None.
+
+    Returns:
+        None: Parses process command-line arguments and writes a full or
+        smoke experiment to --output; --resume continues a compatible run.
+
+    Notes:
+        --smoke uses one replication, two gamma values, and three epochs
+        for execution checks; its results are not scientific evidence.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True, help='A new output directory, or the existing directory with --resume.')
     parser.add_argument('--smoke', action='store_true', help='Tiny execution check; not scientific results.')

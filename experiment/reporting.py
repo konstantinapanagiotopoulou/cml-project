@@ -13,6 +13,16 @@ def load_main_summary(output: Path) -> pd.DataFrame | None:
 
     Never launch training while building the paper. An existing incomplete run
     raises an error instead of presenting partial results as a completed pilot.
+
+    Args:
+        output: Run directory containing manifest.json and summary_main.csv.
+
+    Returns:
+        pd.DataFrame | None: Saved main summary, or None if no manifest
+        exists. No fitting or summary recomputation occurs.
+
+    Raises:
+        ValueError: If the manifest does not declare status 'complete'.
     """
     manifest_path = output / 'manifest.json'
     if not manifest_path.exists():
@@ -28,6 +38,14 @@ def performance_table(summary: pd.DataFrame) -> str:
 
     Formatting changes only displayed precision, preserving saved numeric values.
     Monte Carlo standard errors remain available in the source summary CSV.
+
+    Args:
+        summary: Main summary with gamma, method, mean_ate, bias, and rmse;
+            method values must be keys in plotting.LABELS.
+
+    Returns:
+        str: Markdown table in input row order, with mean ATE, bias, and
+        RMSE rounded to three decimal places; no caption or notes.
     """
     lines = [r'| $\boldsymbol{\gamma}$ | Method | Mean ATE | Bias | RMSE |',
              '|:---|:---|:---|:---|:---|']
@@ -38,7 +56,15 @@ def performance_table(summary: pd.DataFrame) -> str:
 
 
 def paired_comparison_table(summary: pd.DataFrame) -> str:
-    """Format the primary paired comparison without rounding small differences away."""
+    """Format the primary paired comparison without rounding small differences away.
+
+    Args:
+        summary: Paired summary with gamma, mean_difference, and mcse columns.
+
+    Returns:
+        str: Markdown table of paired MSE differences and Monte Carlo
+        standard errors, rounded to five decimal places.
+    """
     lines = [r'| $\boldsymbol{\gamma}$ | Mean paired difference | Monte Carlo SE |',
              '|:---|:---|:---|']
     for row in summary.itertuples(index=False):
@@ -52,6 +78,18 @@ def implementation_listing(module: str, symbols: tuple[str, ...]) -> str:
     Source is parsed, not executed. Excerpts retain original docstrings, comments,
     and decorators, so the appendix stays synchronized with the implementation.
     Only files directly within the experiment package can be selected.
+
+    Args:
+        module: Module name inside experiment, without path or .py extension.
+        symbols: Names of top-level functions or classes to include, in order.
+
+    Returns:
+        str: Fenced Python Markdown listing with the selected source
+        definitions, including their decorators and docstrings.
+
+    Raises:
+        ValueError: If module is not an identifier or a symbol is absent.
+        FileNotFoundError: If the selected module file does not exist.
     """
     import ast
 

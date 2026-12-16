@@ -13,7 +13,14 @@ class PairedComparisonTests(unittest.TestCase):
     """Use known squared errors to verify comparisons independently of training."""
 
     def setUp(self):
-        """Build deliberately unordered model rows with known paired differences."""
+        """Build deliberately unordered model rows with known paired differences.
+
+        Args:
+            None.
+
+        Returns:
+            None: Initializes the test fixture before each test method.
+        """
         rows = []
         for gamma, differences in ((0, (-3, 3)), (4, (1, 5))):
             for repetition, difference in enumerate(differences):
@@ -25,7 +32,14 @@ class PairedComparisonTests(unittest.TestCase):
         self.results = pd.DataFrame(rows).sample(frac=1, random_state=8)
 
     def test_known_comparisons_and_endpoint(self):
-        """Match by identifiers and calculate uncertainty from paired differences."""
+        """Match by identifiers and calculate uncertainty from paired differences.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         paired = paired_squared_errors(self.results)
         summary = summarize_paired_errors(paired).set_index('gamma')
         self.assertAlmostEqual(summary.loc[0, 'mean_difference'], 0)
@@ -37,7 +51,14 @@ class PairedComparisonTests(unittest.TestCase):
         self.assertAlmostEqual(endpoint['mcse'], 1)
 
     def test_signed_bias_pairing(self):
-        """Keep bias signed: equal squared errors can hide opposite-direction biases."""
+        """Keep bias signed: equal squared errors can hide opposite-direction biases.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         results = pd.DataFrame([
             {'repetition': r, 'gamma': 0, 'method': method,
              'ate': estimate, 'true_ate': 2}
@@ -50,17 +71,38 @@ class PairedComparisonTests(unittest.TestCase):
         self.assertAlmostEqual(summary.bias_mcse, 0)
 
     def test_missing_model_is_rejected(self):
-        """Reject an incomplete pair instead of silently dropping a dataset."""
+        """Reject an incomplete pair instead of silently dropping a dataset.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         with self.assertRaises(ValueError):
             paired_squared_errors(self.results.iloc[1:])
 
     def test_duplicate_model_is_rejected(self):
-        """Reject repeated estimates within the same simulation cell."""
+        """Reject repeated estimates within the same simulation cell.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         with self.assertRaises(ValueError):
             paired_squared_errors(pd.concat([self.results, self.results.iloc[:1]]))
 
     def test_missing_gamma_endpoint_is_rejected(self):
-        """Require both gamma endpoints for every compared repetition."""
+        """Require both gamma endpoints for every compared repetition.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         paired = paired_squared_errors(self.results)
         with self.assertRaises(ValueError):
             compare_gamma_endpoints(paired[~((paired.repetition == 1) & (paired.gamma == 4))])

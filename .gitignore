@@ -13,6 +13,12 @@ __pycache__/
 **/*.quarto_ipynb
 /paper_files/
 
-# Generated experiment results and training logs
-/output/experiment/
+# Keep only the final results and fit diagnostics needed for the submission.
+/output/experiment/*
+!/output/experiment/final_100/
+/output/experiment/final_100/*
+!/output/experiment/final_100/estimates.csv
+!/output/experiment/final_100/summary_main.csv
+!/output/experiment/final_100/manifest.json
+!/output/experiment/final_100/fits.csv
 /.quarto/

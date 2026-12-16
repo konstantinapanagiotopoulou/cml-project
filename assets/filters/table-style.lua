@@ -3,9 +3,12 @@ function Table(tbl)
   -- Preserve explicit column proportions when serializing the processed table.
   local header = pandoc.utils.stringify(tbl.head)
   local is_results = #tbl.colspecs == 5 and header:match('Mean ATE') and header:match('RMSE')
-  local notes = tbl.attributes['table-notes'] or '[Placeholder]'
+  local notes = tbl.attributes['table-notes']
+  local has_notes = notes and notes ~= ''
+  notes = notes or ''
   -- Keep Greek text in attributes intact through Quarto, then typeset it as math.
   notes = notes:gsub('τ', function() return '$\\tau$' end)
+  notes = notes:gsub('γ', function() return '$\\gamma$' end)
   local note_blocks = pandoc.read(notes, 'markdown').blocks
   local widths = tbl.attributes['tbl-colwidths']
   if is_results then
@@ -45,6 +48,7 @@ function Table(tbl)
         end
       end
     end
+    if not has_notes then return tbl end
     local note_inlines = pandoc.Inlines({
       pandoc.Strong({pandoc.Str('Notes:')}), pandoc.Space()
     })
@@ -89,8 +93,10 @@ function Table(tbl)
     end
   })
   -- Notes follow the table body rather than appearing in its caption.
+  if has_notes then
   tex = tex .. '\n\\par\\noindent{\\footnotesize\\notelabel ' ..
         pandoc.write(latex_notes, 'latex') .. '\\par}\n'
+  end
   -- Keep results portrait and distinguish adjacent gamma groups.
   if is_results then
     local previous_gamma = nil

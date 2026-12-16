@@ -10,6 +10,28 @@ class ExperimentConfig:
     ``n_total`` includes training and validation observations. Outcome losses
     remain in original outcome units; alpha and beta are held fixed across gamma.
     CPU execution and one Torch thread keep the experiment reproducible.
+
+    Attributes:
+        n_total: Training plus validation sample size per simulated dataset.
+        n_test: Independent test covariate sample size per replication.
+        validation_fraction: Fraction held out for validation, rounded up.
+        gammas: Outcome-only score multipliers to compare.
+        repetitions: Number of Monte Carlo replications per gamma.
+        tau: Constant true treatment effect in outcome units.
+        assignment_strength: Multiplier of the confounder score in the treatment logit.
+        shared_width: Units per shared hidden layer.
+        outcome_width: Units per hidden layer of each outcome head.
+        alpha: Treatment prediction loss weight for Dragonnet variants.
+        beta: Targeted loss weight for targeted Dragonnet.
+        learning_rate: Initial SGD learning rate.
+        momentum: SGD momentum coefficient.
+        batch_size: Maximum observations per training minibatch.
+        max_epochs: Maximum training epochs per fit.
+        patience: Consecutive epochs without improvement before early stopping.
+        scheduler_patience: ReduceLROnPlateau patience in epochs.
+        scheduler_factor: Multiplicative learning-rate reduction factor.
+        seed: Master seed used to derive replication-specific seeds.
+        torch_threads: Number of Torch CPU threads used by the runner.
     """
 
     n_total: int = 2_000
@@ -34,7 +56,19 @@ class ExperimentConfig:
     torch_threads: int = 1
 
     def __post_init__(self):
-        """Reject settings that cannot produce valid data or training runs."""
+        """Reject settings that cannot produce valid data or training runs.
+
+        Args:
+            None.
+
+        Returns:
+            None: Validates the initialized configuration in place.
+
+        Raises:
+            ValueError: If a checked sample size, validation fraction, gamma,
+                training count, width, thread count, learning rate, or loss
+                weight violates the constraints below.
+        """
         if self.n_total < 10 or self.n_test < 1 or self.repetitions < 1:
             raise ValueError('Sample sizes and repetitions must be positive (n_total >= 10).')
         if not 0 < self.validation_fraction < 1:

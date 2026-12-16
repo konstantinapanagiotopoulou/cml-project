@@ -16,12 +16,26 @@ class ExperimentTests(unittest.TestCase):
     """Check paired scenarios, factual supervision, and targeted estimation."""
 
     def setUp(self):
-        """Use deterministic CPU execution for short numerical checks."""
+        """Use deterministic CPU execution for short numerical checks.
+
+        Args:
+            None.
+
+        Returns:
+            None: Initializes the test fixture before each test method.
+        """
         torch.set_num_threads(1)
         torch.manual_seed(7)
 
     def test_only_gamma_changes(self):
-        """Increasing gamma preserves assignment, noise, and the constant effect."""
+        """Increasing gamma preserves assignment, noise, and the constant effect.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         baseline = generate_data(2_000, 0, 7)
         stronger = generate_data(2_000, 2, 7)
         for name in ('x', 'treatment', 'noise', 'propensity'):
@@ -33,20 +47,41 @@ class ExperimentTests(unittest.TestCase):
                                    np.where(stronger.treatment, stronger.mu1, stronger.mu0) + stronger.noise)
 
     def test_score_normalization(self):
-        """Population-standardized scores have approximately unit variance in a large draw."""
+        """Population-standardized scores have approximately unit variance in a large draw.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         data = generate_data(100_000, 0, 8)
         self.assertAlmostEqual(np.var(data.mu0), 1, delta=.02)
         score = data.x[:, 5:].sum(axis=1) / np.sqrt(5)
         self.assertAlmostEqual(np.var(score), 1, delta=.02)
 
     def test_split(self):
-        """The agreed split covers all 2,000 rows exactly once."""
+        """The agreed split covers all 2,000 rows exactly once.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         train, validation = split_indices(2_000, .3, 7)
         self.assertEqual((len(train), len(validation)), (1_400, 600))
         self.assertEqual(len(set(train) & set(validation)), 0)
 
     def test_paired_initialization(self):
-        """Variant-specific heads do not change the initialized outcome network."""
+        """Variant-specific heads do not change the initialized outcome network.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         torch.manual_seed(7)
         tarnet = CausalNetwork('tarnet')
         torch.manual_seed(7)
@@ -55,7 +90,14 @@ class ExperimentTests(unittest.TestCase):
             torch.testing.assert_close(value, dragonnet.state_dict()[name], rtol=0, atol=0)
 
     def test_factual_gradients(self):
-        """Control observations send factual gradients only to the control head."""
+        """Control observations send factual gradients only to the control head.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         model = CausalNetwork('tarnet')
         outputs = {'mu0': torch.tensor([1.], requires_grad=True),
                    'mu1': torch.tensor([9.], requires_grad=True)}
@@ -65,7 +107,14 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(outputs['mu1'].grad.item(), 0)
 
     def test_loss_batch_invariance(self):
-        """Duplicating observations leaves every mean loss component unchanged."""
+        """Duplicating observations leaves every mean loss component unchanged.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         model = CausalNetwork('targeted_dragonnet')
         x = torch.randn(4, 10)
         y = torch.randn(4)
@@ -78,7 +127,14 @@ class ExperimentTests(unittest.TestCase):
             torch.testing.assert_close(parts[name], duplicate_parts[name])
 
     def test_targeted_adjustment(self):
-        """With p=0.5, the targeted effect adjustment equals four times epsilon."""
+        """With p=0.5, the targeted effect adjustment equals four times epsilon.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         model = CausalNetwork('targeted_dragonnet')
         with torch.no_grad():
             for parameter in model.parameters():
@@ -90,7 +146,14 @@ class ExperimentTests(unittest.TestCase):
         self.assertAlmostEqual(estimates['adjusted'], 3)
 
     def test_best_validation_weights_restored(self):
-        """The returned model reproduces the saved best validation objective."""
+        """The returned model reproduces the saved best validation objective.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         config = replace(ExperimentConfig(), max_epochs=4)
         data = generate_data(100, 1, 7)
         train, validation = split_indices(100, .3, 7)

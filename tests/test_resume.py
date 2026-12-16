@@ -18,19 +18,40 @@ class ResumeTests(unittest.TestCase):
     """Exercise checkpoint recovery using real, very short model fits."""
 
     def setUp(self):
-        """Use a tiny configuration whose three fits finish in under a second."""
+        """Use a tiny configuration whose three fits finish in under a second.
+
+        Args:
+            None.
+
+        Returns:
+            None: Initializes the test fixture before each test method.
+        """
         self.config = replace(ExperimentConfig(), n_total=30, n_test=20,
                               gammas=(0.0,), repetitions=1, max_epochs=1)
 
     def test_interrupted_run_matches_uninterrupted_run(self):
-        """Recover from an interruption and reconstruct CSVs from the checkpoint."""
+        """Recover from an interruption and reconstruct CSVs from the checkpoint.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             resumed_path, baseline_path = root / 'resumed', root / 'baseline'
             calls = 0
 
             def interrupted_fit(*args, **kwargs):
-                """Interrupt the second fit after the first has been checkpointed."""
+                """Interrupt the second fit after the first has been checkpointed.
+
+                Args:
+                    None.
+
+                Returns:
+                    None: The unittest assertion methods raise on failure.
+                """
                 nonlocal calls
                 calls += 1
                 if calls == 2:
@@ -57,7 +78,14 @@ class ResumeTests(unittest.TestCase):
             pd.testing.assert_frame_equal(again, baseline)
 
     def test_changed_configuration_is_rejected(self):
-        """Prevent mixing estimates produced with different experiment settings."""
+        """Prevent mixing estimates produced with different experiment settings.
+
+        Args:
+            None.
+
+        Returns:
+            None: The unittest assertion methods raise on failure.
+        """
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / 'run'
             run_experiment(self.config, output)

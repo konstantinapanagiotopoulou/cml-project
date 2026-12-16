@@ -13,6 +13,18 @@ def estimate_effects(model: CausalNetwork, test_x: np.ndarray) -> dict[str, floa
     The targeted estimate is mean(mu1 - mu0 + epsilon * [1/p + 1/(1-p)]).
     It uses the same stabilized propensity as the training objective. Test
     outcomes and oracle potential outcomes are never passed to this function.
+
+    Args:
+        model: Fitted CPU network; switched to evaluation mode in place.
+        test_x: Independent test covariates, shape (n_test, 10); no outcomes.
+
+    Returns:
+        dict[str, float]: Mean predicted effect under 'raw', plus 'adjusted'
+        when the model has a targeted epsilon parameter. Values are in
+        original outcome units.
+
+    Raises:
+        FloatingPointError: If an estimated ATE is nonfinite.
     """
     model.eval()
     with torch.no_grad():
@@ -34,6 +46,16 @@ def summarize_results(results: pd.DataFrame) -> pd.DataFrame:
     Bias MCSE is the sample standard deviation of errors divided by sqrt(R).
     RMSE MCSE uses the delta method and is only a rough pilot diagnostic.
     One-repetition smoke runs have undefined Monte Carlo standard errors.
+
+    Args:
+        results: Replication-level DataFrame with gamma, method, role, ate, and
+            true_ate columns; one row per estimate.
+
+    Returns:
+        pd.DataFrame: One row per (gamma, method, role), with repetitions,
+        mean_ate, bias, rmse, bias_mcse, and rmse_mcse. Bias and RMSE
+        are in outcome units. MCSE is NaN for one replication; RMSE
+        MCSE is also NaN when RMSE is zero.
     """
     rows = []
     for (gamma, method, role), group in results.groupby(['gamma', 'method', 'role'], sort=False):
@@ -55,6 +77,20 @@ def paired_squared_errors(results: pd.DataFrame) -> pd.DataFrame:
     differences favor Dragonnet. Also retain signed-error differences for bias.
     Reject missing pairs, duplicates, and nonfinite
     estimates so the comparison cannot silently use different simulated samples.
+
+    Args:
+        results: DataFrame with repetition, gamma, method, ate, and true_ate;
+            includes 'tarnet_raw' and 'dragonnet_raw' for every pair.
+
+    Returns:
+        pd.DataFrame: One row per (repetition, gamma), containing each
+        method's squared error, difference (Dragonnet minus TARNet, in
+        squared outcome units), and error_difference (signed-error
+        difference in outcome units).
+
+    Raises:
+        ValueError: If pairs are absent, incomplete, duplicated, nonfinite,
+            or do not share a common true ATE.
     """
     methods = ('tarnet_raw', 'dragonnet_raw')
     selected = results[results.method.isin(methods)].copy()
@@ -84,6 +120,16 @@ def summarize_paired_errors(paired: pd.DataFrame) -> pd.DataFrame:
     by sqrt(R). It describes simulation precision, not an individual ATE's SE.
     A negative bias difference means a lower signed bias, not necessarily a
     smaller absolute bias; interpret it alongside the models' own biases.
+
+    Args:
+        paired: Output of paired_squared_errors, with gamma, difference, and
+            error_difference columns.
+
+    Returns:
+        pd.DataFrame: Per-gamma repetitions, mean_difference (MSE
+        difference), mcse, bias_difference, and bias_mcse. Each MCSE
+        uses the sample standard deviation divided by sqrt(R); it is
+        NaN for one pair.
     """
     rows = []
     for gamma, group in paired.groupby('gamma', sort=True):
@@ -102,6 +148,20 @@ def compare_gamma_endpoints(paired: pd.DataFrame) -> dict[str, float]:
     Positive change means Dragonnet's relative advantage shrinks (or its
     disadvantage grows). Pairing across gamma respects the common random draws.
     This endpoint comparison does not establish a monotonic trend between them.
+
+    Args:
+        paired: Paired-error DataFrame with repetition, gamma, and difference;
+            endpoint scenarios must contain matching repetitions.
+
+    Returns:
+        dict[str, float]: gamma_low, gamma_high, repetitions, mean_change,
+        and mcse for highest-minus-lowest gamma paired MSE differences.
+        Change and MCSE are in squared outcome units; MCSE is NaN
+        for a single matched repetition.
+
+    Raises:
+        ValueError: If fewer than two gamma values exist or endpoint
+            repetitions do not match.
     """
     low, high = paired.gamma.min(), paired.gamma.max()
     if low == high:

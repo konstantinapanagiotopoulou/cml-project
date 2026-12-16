@@ -991,3 +991,18 @@ html[data-color-theme="dark"] .equation-copy {
 .table-notes strong {
   font-family: "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
+
+/* Authorship declaration following the references. */
+.authorship-box {
+  background: #fcf3f3;
+  border: 1px solid #e2c5c5;
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 64px 0 16px;
+}
+.authorship-box > :first-child { margin-top: 0; }
+.authorship-box > :last-child { margin-bottom: 0; }
+html[data-color-theme="dark"] .authorship-box {
+  background: #343037;
+  border-color: #665159;
+}

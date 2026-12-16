@@ -18,6 +18,14 @@ def plot_architectures() -> Figure:
     Preserve the original coordinates, labels, colors, and typography. This
     function creates the figure but neither displays it nor writes output files.
     It applies the original paper diagram's Matplotlib typography settings.
+
+    Args:
+        None.
+
+    Returns:
+        Figure: Three-panel T-learner, TARNet, and Dragonnet schematic.
+        Does not display or save it. Updates global Matplotlib font and
+        math-text settings to match the paper.
     """
     ink = "#273444"
     blue = "#3B7C83"
@@ -45,7 +53,21 @@ def plot_architectures() -> Figure:
 
 
     def box(x, y, width, height, text, fill="white", border=ink, fontsize=12):
-        """Draw one rounded node and center its label."""
+        """Draw one rounded node and center its label.
+
+        Args:
+            x: Left coordinate in diagram data units.
+            y: Bottom coordinate in diagram data units.
+            width: Node width in data units.
+            height: Node height in data units.
+            text: Centered node label; may contain math text.
+            fill: Matplotlib-compatible fill color.
+            border: Matplotlib-compatible border color.
+            fontsize: Label size in points.
+
+        Returns:
+            None: Adds a rounded patch and text to the enclosing axes.
+        """
         patch = FancyBboxPatch(
             (x, y), width, height,
             boxstyle="round,pad=0.03,rounding_size=0.12",
@@ -63,7 +85,15 @@ def plot_architectures() -> Figure:
 
 
     def arrow(points, dashed=False):
-        """Connect nodes with a routed arrow, optionally dashed for derived quantities."""
+        """Connect nodes with a routed arrow, optionally dashed for derived quantities.
+
+        Args:
+            points: Sequence of at least two (x, y) route coordinates in data units.
+            dashed: Whether the route denotes a derived quantity with dashes.
+
+        Returns:
+            None: Adds route segments and an arrowhead to the enclosing axes.
+        """
         style = "--" if dashed else "-"
         if len(points) > 2:
             xs, ys = zip(*points[:-1])
@@ -78,7 +108,16 @@ def plot_architectures() -> Figure:
 
 
     def heading(y, letter, title):
-        """Place the panel letter and heading at their original coordinates."""
+        """Place the panel letter and heading at their original coordinates.
+
+        Args:
+            y: Vertical position in diagram data units.
+            letter: Panel identifier.
+            title: Panel heading text.
+
+        Returns:
+            None: Adds the letter and title to the enclosing axes.
+        """
         ax.text(
             0.15, y, letter,
             fontsize=17, weight="bold", color=blue, va="center",
@@ -90,7 +129,14 @@ def plot_architectures() -> Figure:
 
 
     def effect_output(y):
-        """Draw the treatment-effect output and its two outcome connections."""
+        """Draw the treatment-effect output and its two outcome connections.
+
+        Args:
+            y: Vertical center of the treatment-effect output in data units.
+
+        Returns:
+            None: Draws the effect node, outcome connections, and formula.
+        """
         box(
             9.6, y - 0.37, 1.75, 0.74,
             r"$\hat{\tau}(X)$", blue_fill, blue, 14,
@@ -109,7 +155,14 @@ def plot_architectures() -> Figure:
 
 
     def shared_network(y):
-        """Draw the shared representation, outcome heads, and effect calculation."""
+        """Draw the shared representation, outcome heads, and effect calculation.
+
+        Args:
+            y: Vertical center of the shared network in data units.
+
+        Returns:
+            None: Draws shared layers, outcome heads, and effect calculation.
+        """
         box(0.55, y - 1, 0.7, 2, r"$X$", blue_fill, blue, 16)
         box(
             2, y - 1, 2.1, 2,
